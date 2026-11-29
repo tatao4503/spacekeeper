@@ -80,6 +80,7 @@ try {
   await evalJs(`localStorage.setItem(ONBOARD_KEY, '1'); localStorage.setItem('sk_lang', '${LANG}'); location.reload(); true`);
   await sleep(1500);
   await waitFor("document.readyState === 'complete' && typeof switchView === 'function'", 20000, "새로고침");
+  await evalJs("(() => { const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); return true; })()");
 
   // 1) 공간 요약: 홈 전체 + 중복 찾기
   await evalJs(`(() => {
@@ -90,14 +91,20 @@ try {
   await sleep(1500);
   await shot("dashboard");
 
-  // 2) 시스템 데이터
+  // 2) 디스크 지도: 홈 폴더
+  await evalJs("switchView('spacetree'); loadSpaceTree('/Users/Shared/demo'); true");
+  await sleep(800);
+  await waitFor("document.querySelectorAll('#tree-view-container .tm-block').length > 2", 60000, "디스크 지도");
+  await shot("disk-map");
+
+  // 3) 시스템 데이터
   await evalJs("switchView('systemdata'); document.getElementById('sd-scan').click(); true");
   await sleep(1000);
   await waitFor("!document.getElementById('sd-scan').disabled && document.querySelectorAll('#sd-list > *').length > 1", 180000, "시스템 데이터");
   await sleep(1200);
   await shot("system-data");
 
-  // 3) 격리함: 다시 만들 수 있는 캐시 몇 개를 격리한 뒤
+  // 4) 격리함: 다시 만들 수 있는 캐시 몇 개를 격리한 뒤
   await evalJs(`(async () => {
     const ids = (lastScan.entries || [])
       .filter((e) => /node_modules|\\.next|Homebrew|pip|gradle/.test(e.path)).map((e) => e.action_id);

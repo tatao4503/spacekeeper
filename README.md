@@ -53,7 +53,7 @@ library only — no third-party runtime dependencies.
 | | |
 |---|---|
 | **Overview** | Large files, old downloads, regenerable caches, build artifacts — grouped by category with a size bar per group. Star a folder to re-scan it in one click |
-| **Space tree** | Proportional treemap of what is actually using the disk |
+| **Disk map** | Proportional treemap of what is actually using the disk, next to a ranked list. Large folders show what's inside them; click to go in |
 | **Large files** | Files above a size you pick (10 MB – 1 GB), grouped by kind, with where each came from and when it was last used |
 | **System Data** | Breaks apart the blob macOS won't explain — the only screen that measures system locations like `/Library/Developer` and `/private/var` ([details](#system-data)) |
 | **Duplicates** | Byte-identical files (SHA-256), one copy kept per group |
@@ -66,6 +66,8 @@ library only — no third-party runtime dependencies.
 | **Decision helper** | For big files that are hard to judge: where it came from, when it was last opened, whether copies exist elsewhere — clues only, no verdict |
 | **History** | Every scan, quarantine, restore and empty, with a chart of how reclaimable space moved over time |
 | **Diagnostics** | Whether protected folders are readable and quarantine/restore actually work |
+
+![Disk map: a treemap of a home folder beside a ranked list of its largest folders](docs/screenshots/en/disk-map.png)
 
 ## System Data
 
