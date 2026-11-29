@@ -6,6 +6,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+try:  # python -m unittest discover -s tests
+    import isolation  # noqa: F401  (실제 기록·알림 보호)
+except ImportError:  # python -m unittest tests.test_x
+    from tests import isolation  # noqa: F401
+
 from spacekeeper import launchd_agent, scheduler
 from spacekeeper.scheduler import ScheduleConfig
 

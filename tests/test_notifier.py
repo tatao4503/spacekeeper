@@ -12,6 +12,15 @@ from spacekeeper.notifier import (
 )
 
 
+try:
+    import isolation
+except ImportError:
+    from tests import isolation
+
+# 다른 테스트를 위해 notify_macos는 가짜로 바뀌어 있다. 여기서는 원본을 시험한다.
+notify_macos = isolation.REAL_NOTIFY_MACOS
+
+
 class NotifierTests(unittest.TestCase):
     def test_escapes_applescript_special_characters(self) -> None:
         raw = 'Hello "World" \\ Path'
