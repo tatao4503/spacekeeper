@@ -1,6 +1,6 @@
 {
   "productName": "Spacekeeper",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "identifier": "com.spacekeeper.desktop",
   "build": {
     "beforeDevCommand": "./build-sidecar.sh",
