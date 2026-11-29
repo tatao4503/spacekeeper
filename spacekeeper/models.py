@@ -48,6 +48,8 @@ class DuplicateGroup:
     reclaimable_bytes: int
     paths: list[str]
     digest: str
+    # 디스크에 실제로 저장된 벌 수. 공간을 함께 쓰는 복제끼리는 한 벌이다.
+    unique_copies: int = 0
 
 
 @dataclass

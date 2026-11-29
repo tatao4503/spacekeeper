@@ -56,7 +56,7 @@ library only — no third-party runtime dependencies.
 | **Disk map** | Proportional treemap of what is actually using the disk, next to a ranked list. Large folders show what's inside them; click to go in |
 | **Large files** | Files above a size you pick (10 MB – 1 GB), grouped by kind, with where each came from and when it was last used |
 | **System Data** | Breaks apart the blob macOS won't explain — the only screen that measures system locations like `/Library/Developer` and `/private/var` ([details](#system-data)) |
-| **Duplicates** | Byte-identical files (SHA-256), one copy kept per group |
+| **Duplicates** | Byte-identical files (SHA-256). Quarantine the extra copies, or **share space**: every file stays where it is and they take the room of one (APFS clones). Copies that already share space are shown as such and not counted as reclaimable |
 | **Similar photos** | Perceptual hash (dHash) finds the same photo at different sizes or compression |
 | **Apps & leftovers** | Installed apps plus the support/cache/preference files they leave in `~/Library` |
 | **Browser & mail caches** | Safari, Chrome, Firefox, Edge, Arc, Mail — caches only, never mail stores or site data |
@@ -170,7 +170,13 @@ rest still works.
 4. Moves are restricted to your home folder and `/Applications`. `/System`,
    `/Library`, `~/.ssh` and Keychains are refused outright.
 5. Symlinks are never followed.
-6. Background scheduled runs notify only by default. Auto-quarantine is off
+6. "Share space" is the one action that changes a file in place: it replaces a
+   duplicate with an APFS clone of the copy you keep. Both files are compared
+   byte for byte immediately before, the swap is a single rename, and a file
+   that changed in the meantime, has hard links, is locked, is stored
+   compressed or lives in an iCloud-synced folder is left alone. On a volume
+   that can't clone, nothing is copied instead.
+7. Background scheduled runs notify only by default. Auto-quarantine is off
    until explicitly confirmed and is limited to package-download and tool
    caches; project dependencies, build outputs, and simulator data are excluded.
 

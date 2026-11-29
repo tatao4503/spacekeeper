@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import Event
 from typing import Callable
 
+from .clones import unique_copies
 from .models import (
     CacheCandidate,
     DuplicateGroup,
@@ -521,12 +522,16 @@ def _find_duplicates(
                 continue
             matching_paths = sorted(path for path, _ in matches)
             allocated_sizes = [allocated for _, allocated in matches]
+            # 이미 공간을 함께 쓰는 복제는 지워도 돌아오는 게 없다. 겉보기 크기를
+            # 그대로 더하면 (예: 같은 435MB 파일 넷 = 1.3GB) 없는 공간을 약속하게 된다.
+            copies = unique_copies(matching_paths)
             groups.append(
                 DuplicateGroup(
                     logical_size_each=logical_size,
-                    reclaimable_bytes=sum(allocated_sizes) - min(allocated_sizes),
+                    reclaimable_bytes=max(0, copies - 1) * min(allocated_sizes),
                     paths=matching_paths,
                     digest=digest,
+                    unique_copies=copies,
                 )
             )
     return sorted(groups, key=lambda item: item.reclaimable_bytes, reverse=True)

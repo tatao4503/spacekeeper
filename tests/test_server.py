@@ -296,6 +296,60 @@ class ServerSafetyTests(unittest.TestCase):
         self.assertEqual(payload["disk_space_freed_bytes"], 0)
         self.assertFalse(self.target.exists())
 
+    def _register_duplicates(self) -> tuple[Path, Path]:
+        payload = os.urandom(256 * 1024)
+        keep = self.root / "dup-keep.bin"
+        other = self.root / "dup-other.bin"
+        keep.write_bytes(payload)
+        other.write_bytes(payload)
+        os.sync()
+        self.httpd.RequestHandlerClass.state.register(
+            "scan", [("D-keep", str(keep), "file"), ("D-other", str(other), "file")]
+        )
+        return keep, other
+
+    def test_share_space_requires_confirmation(self) -> None:
+        self._register_duplicates()
+        status, payload = self._post(
+            {"groups": [{"keep": "D-keep", "others": ["D-other"]}]}, path="/api/share-space"
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("확인", payload["error"])
+
+    def test_share_space_keeps_files_and_only_touches_registered_ones(self) -> None:
+        from spacekeeper import clones
+
+        if clones._lib is None:
+            self.skipTest("APFS 복제를 쓸 수 없습니다")
+        keep, other = self._register_duplicates()
+        before = other.read_bytes()
+        status, payload = self._post(
+            {"confirmed": True,
+             "groups": [{"keep": "D-keep", "others": ["D-other", "not-registered"]}]},
+            path="/api/share-space",
+        )
+        self.assertEqual(status, 200)
+        if payload["shared_count"] == 0:
+            self.skipTest(f"이 볼륨은 복제를 지원하지 않습니다: {payload['skipped']}")
+        self.assertEqual(payload["shared"], [str(other)])
+        self.assertTrue(keep.exists())
+        self.assertEqual(other.read_bytes(), before)
+        self.assertEqual(clones.unique_copies([keep, other]), 1)
+        self.assertIn("freed_human", payload)
+
+    def test_share_space_leaves_icloud_synced_files_alone(self) -> None:
+        keep, other = self._register_duplicates()
+        with mock.patch.object(
+            server.icloud, "sync_state", return_value=server.icloud.SYNCED
+        ):
+            status, payload = self._post(
+                {"confirmed": True, "groups": [{"keep": "D-keep", "others": ["D-other"]}]},
+                path="/api/share-space",
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["shared_count"], 0)
+        self.assertIn("iCloud", payload["skipped"][0]["reason"])
+
     def test_app_icon_only_serves_app_bundles_in_the_application_folders(self) -> None:
         from urllib.parse import quote
 

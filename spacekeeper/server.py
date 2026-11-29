@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from . import diagnostics, engine, favorites, history, icloud, notifier, systemdata
+from . import clones, diagnostics, engine, favorites, history, icloud, notifier, systemdata
 from .apps import scan_apps
 from .models import ScanOptions
 from .planning import _action_id, build_cleanup_plan
@@ -338,6 +338,9 @@ def _scan_payload(
                 "each_human": format_bytes(group.logical_size_each),
                 "reclaimable_bytes": group.reclaimable_bytes,
                 "reclaimable_human": format_bytes(group.reclaimable_bytes),
+                # 디스크에 실제로 저장된 벌 수. 1이면 이미 공간을 함께 쓰고 있다.
+                "unique_copies": group.unique_copies,
+                "shared_already": group.unique_copies == 1,
                 "files": files,
             }
         )
@@ -952,6 +955,50 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 return
             self._send_json({"revealed": True, "action_id": action_id})
+        elif route.path == "/api/share-space":
+            # 내용이 같은 파일들이 공간을 함께 쓰게 한다. 파일은 제자리에 남는다.
+            if body.get("confirmed") is not True:
+                self._send_json(
+                    {"error": "화면에서 대상을 확인한 뒤 다시 시도하세요."}, status=400
+                )
+                return
+            groups = body.get("groups")
+            if not isinstance(groups, list) or not groups:
+                self._send_json({"error": "합칠 그룹이 필요합니다."}, status=400)
+                return
+            total = clones.ShareOutcome()
+            for group in groups:
+                if not isinstance(group, dict):
+                    continue
+                keep = self.state.resolve([str(group.get("keep", ""))])
+                others = self.state.resolve([str(a) for a in group.get("others", [])])
+                if not keep or not others:
+                    continue
+                targets: list[Path] = []
+                for _aid, raw_path, _kind in others:
+                    target = Path(raw_path)
+                    try:
+                        engine._assert_safe_to_move(target)
+                    except engine.UnsafePathError as exc:
+                        total.skipped.append({"path": raw_path, "reason": str(exc)})
+                        continue
+                    if icloud.sync_state(target) == icloud.SYNCED:
+                        total.skipped.append({
+                            "path": raw_path,
+                            "reason": "iCloud가 동기화하는 위치의 파일은 아직 지원하지 않습니다.",
+                        })
+                        continue
+                    targets.append(target)
+                outcome = clones.share_space(Path(keep[0][1]), targets)
+                total.shared.extend(outcome.shared)
+                total.already.extend(outcome.already)
+                total.skipped.extend(outcome.skipped)
+                total.freed_bytes += outcome.freed_bytes
+            if total.shared:
+                history.record_operation("share", len(total.shared), total.freed_bytes)
+            payload = total.to_dict()
+            payload["freed_human"] = format_bytes(total.freed_bytes)
+            self._send_json(payload)
         elif route.path == "/api/reclaim/check":
             # 격리 확인 창에 미리 알릴 것: iCloud 동기화 위치에 있는 항목 수.
             action_ids = [str(a) for a in body.get("action_ids", [])]

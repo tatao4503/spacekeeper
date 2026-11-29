@@ -308,11 +308,18 @@
       <header class="page-header compact">
         <div>
           <h1>중복 파일</h1>
-          <p>내용이 완전히 같은 파일을 묶어서 보여줍니다. 그룹마다 하나는 원본으로 남겨 둡니다.</p>
+          <p>내용이 완전히 같은 파일을 묶어서 보여줍니다. 남는 사본을 격리하거나, 파일은 그대로 두고 공간만 합칠 수 있습니다.</p>
         </div>
         <div class="spacer"></div>
-        <span id="dup-summary" class="summary-pill"></span>
+        <div class="header-actions">
+          <span id="dup-summary" class="summary-pill"></span>
+          <button id="dup-share-all" class="btn ghost" type="button" hidden>모든 그룹 공간 합치기</button>
+        </div>
       </header>
+      <div id="dup-share-note" class="dup-share-note" hidden>
+        <b>공간 합치기</b>
+        <span>내용이 같은 파일들이 디스크의 같은 자리를 함께 쓰게 합니다. 파일은 모두 제자리에 그대로 남고, 한 벌 분량만 차지합니다. 나중에 어느 하나를 고치면 고친 부분만 따로 저장됩니다.</span>
+      </div>
       <div id="dup-actions" class="actions-bar" aria-label="선택한 중복 파일 작업" hidden>
         <span id="dup-selection" aria-live="polite">선택한 항목 없음</span>
         <div class="spacer"></div>

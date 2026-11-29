@@ -872,6 +872,8 @@ function renderDuplicates() {
   const summary = document.getElementById("dup-summary");
   list.innerHTML = "";
   selDup.clear();
+  document.getElementById("dup-share-note").hidden = true;
+  document.getElementById("dup-share-all").hidden = true;
   if (!lastScan) {
     list.innerHTML = `<div class="q-empty">먼저 ‘공간 요약’에서 분석을 시작하세요.</div>`;
     summary.textContent = "";
@@ -888,7 +890,13 @@ function renderDuplicates() {
     document.getElementById("dup-actions").hidden = true;
     return;
   }
-  summary.textContent = `${dups.length}개 그룹 · 최대 ${lastScan.duplicate_reclaimable_bytes ? fmtBytes(lastScan.duplicate_reclaimable_bytes) : "–"} 정리 가능`;
+  const reclaimable = dups.reduce((sum, g) => sum + Number(g.reclaimable_bytes || 0), 0);
+  summary.textContent = `${dups.length}개 그룹 · 최대 ${reclaimable ? fmtBytes(reclaimable) : "0 B"} 정리 가능`;
+  const shareable = dups.filter((g) => !g.shared_already);
+  const shareAll = document.getElementById("dup-share-all");
+  shareAll.hidden = shareable.length < 2;
+  shareAll.onclick = () => shareGroups(shareable, shareAll);
+  document.getElementById("dup-share-note").hidden = false;
   for (const group of dups) {
     const el = document.createElement("div");
     el.className = "card dup-group";
@@ -903,12 +911,23 @@ function renderDuplicates() {
         </label>
         ${finderRevealButton(f.action_id, f.name || f.path)}
       </div>`).join("");
+    const en = isEn();
+    const headline = group.shared_already
+      ? (en ? `${group.files.length} files of ${group.each_human}` : `${group.each_human} 파일 ${group.files.length}개`)
+      : (en ? `${group.files.length} files of ${group.each_human} · ${group.reclaimable_human} reclaimable`
+            : `${group.each_human} 파일 ${group.files.length}개 · ${group.reclaimable_human} 정리 가능`);
+    el.classList.toggle("is-shared", Boolean(group.shared_already));
     el.innerHTML = `
       <div class="dup-group-head">
-        <span><b>${group.each_human}</b> 파일 ${group.files.length}개 · ${group.reclaimable_human} 정리 가능</span>
+        <span>${escapeHtml(headline)}</span>
+        ${group.shared_already
+          ? `<span class="badge low dup-shared-badge">${escapeHtml(en ? "Already sharing space" : "이미 공간을 함께 씁니다")}</span>`
+          : `<button class="btn ghost small dup-share" type="button">${escapeHtml(en ? "Share space" : "공간만 합치기")}</button>`}
         <label class="chk"><input type="checkbox" class="dup-all" /> 보관본 제외 모두 선택</label>
       </div>
       ${rows}`;
+    el.querySelector(".dup-share")?.addEventListener("click", (event) =>
+      shareGroups([group], event.currentTarget));
     el.querySelectorAll("input[data-id]").forEach((cb) => {
       cb.addEventListener("change", () => {
         cb.checked ? selDup.add(cb.dataset.id) : selDup.delete(cb.dataset.id);
@@ -929,6 +948,62 @@ function renderDuplicates() {
     list.appendChild(el);
   }
   updateDupSelection();
+}
+
+/** 내용이 같은 파일들이 공간을 함께 쓰게 한다. 파일은 제자리에 남는다. */
+async function shareGroups(groups, button) {
+  if (!groups.length) return;
+  const en = isEn();
+  const files = groups.reduce((n, g) => n + g.files.length, 0);
+  const bytes = groups.reduce((n, g) => n + Number(g.reclaimable_bytes || 0), 0);
+  if (!(await confirmDialog({
+    title: en ? "Share space between these files?" : "이 파일들의 공간을 합칠까요?",
+    count: en ? `${files} files · about ${fmtBytes(bytes)}` : `파일 ${files}개 · 약 ${fmtBytes(bytes)}`,
+    body: en
+      ? "Every file stays where it is, with the same name and contents. They will share one copy on disk, so the space is freed right away. If you later change one of them, only the changed part is stored separately. Nothing is moved to Quarantine, so there is nothing to restore."
+      : "파일은 모두 제자리에 같은 이름·같은 내용으로 남습니다. 디스크에서 한 벌을 함께 쓰게 되어 공간이 바로 생깁니다. 나중에 어느 하나를 고치면 고친 부분만 따로 저장됩니다. 격리함으로 옮기는 것이 없으므로 복원할 것도 없습니다.",
+    confirmLabel: en ? "Share space" : "공간 합치기",
+  }))) return;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = en ? "Sharing…" : "합치는 중…";
+  try {
+    const out = await api("/api/share-space", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        confirmed: true,
+        groups: groups.map((g) => ({
+          keep: g.files.find((f) => f.keep)?.action_id || g.files[0].action_id,
+          others: g.files.filter((f) => !f.keep).map((f) => f.action_id),
+        })),
+      }),
+    });
+    // 다 합쳐진 그룹은 '이미 함께 씀'으로 바꿔 다시 그린다.
+    const skippedPaths = new Set((out.skipped || []).map((item) => item.path));
+    for (const g of groups) {
+      if (g.files.every((f) => f.keep || !skippedPaths.has(f.path))) {
+        g.shared_already = true;
+        g.unique_copies = 1;
+        g.reclaimable_bytes = 0;
+        g.reclaimable_human = fmtBytes(0);
+      }
+    }
+    let msg = en
+      ? `${out.shared_count} files now share space · ${out.freed_human} freed`
+      : `파일 ${out.shared_count}개가 공간을 함께 씁니다 · ${out.freed_human} 확보`;
+    if (out.skipped_count) {
+      msg += en ? ` · skipped ${out.skipped_count}` : ` · ${out.skipped_count}개는 건너뜀`;
+      const why = skippedReasons(out);
+      if (why) msg += ` — ${why}`;
+    }
+    toast(msg, out.shared_count || !out.skipped_count ? "ok" : "err", out.skipped_count ? 9000 : 4200);
+    renderDuplicates();
+  } catch (e) {
+    toast(e.message, "err");
+    button.disabled = false;
+    button.textContent = label;
+  }
 }
 
 function updateDupSelection() {
@@ -2406,6 +2481,7 @@ const HISTORY_META = {
   quarantine: { icon: "archive", cls: "quarantine", label: "격리" },
   restore: { icon: "restore", cls: "restore", label: "복원" },
   empty: { icon: "trash", cls: "empty", label: "휴지통으로" },
+  share: { icon: "layers", cls: "restore", label: "공간 합치기" },
   systemdata: { icon: "database", cls: "scan", label: "시스템 데이터 측정" },
 };
 

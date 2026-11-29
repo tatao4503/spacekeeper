@@ -829,6 +829,20 @@ const EN = {
   "해당 기기 연결 디버깅 시 재추출됩니다.":
     "Re-extracted when you debug that device.",
   "사용자가 분석을 중단했습니다.": "Analysis was stopped by the user.",
+  "내용이 완전히 같은 파일을 묶어서 보여줍니다. 남는 사본을 격리하거나, 파일은 그대로 두고 공간만 합칠 수 있습니다.":
+    "Groups files with identical contents. Quarantine the extra copies, or keep every file and just share the space.",
+  "모든 그룹 공간 합치기": "Share space in every group",
+  "공간 합치기": "Share space",
+  "내용이 같은 파일들이 디스크의 같은 자리를 함께 쓰게 합니다. 파일은 모두 제자리에 그대로 남고, 한 벌 분량만 차지합니다. 나중에 어느 하나를 고치면 고친 부분만 따로 저장됩니다.":
+    "Makes identical files use the same place on disk. Every file stays where it is and together they take the room of one. If you change one later, only the changed part is stored separately.",
+  "iCloud가 동기화하는 위치의 파일은 아직 지원하지 않습니다.": "Files in iCloud-synced locations aren't supported yet.",
+  "하드 링크가 걸린 파일이라 건드리지 않습니다.": "Left alone: the file has hard links.",
+  "잠긴 파일이라 건드리지 않습니다.": "Left alone: the file is locked.",
+  "압축 저장된 파일은 건드리지 않습니다.": "Left alone: the file is stored compressed.",
+  "다른 볼륨에 있어 공간을 함께 쓸 수 없습니다.": "On a different volume, so it can't share space.",
+  "내용이 달라졌습니다. 다시 분석하세요.": "The contents changed. Analyze again.",
+  "크기가 달라졌습니다. 다시 분석하세요.": "The size changed. Analyze again.",
+  "작업하는 사이 파일이 바뀌어 건드리지 않았습니다.": "Left alone: the file changed while working.",
   "원래 위치로": "Put back",
   "격리함 정렬": "Sort quarantine",
   "보관본 제외 모두 선택": "Select all but the kept copy",
