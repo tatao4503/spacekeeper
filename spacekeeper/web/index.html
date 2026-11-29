@@ -204,14 +204,16 @@
             </div>
           </div>
           <div class="hero-stats">
-            <div class="hero-eyebrow">정리 후보 용량</div>
+            <div id="hero-eyebrow" class="hero-eyebrow">정리 후보 용량</div>
             <div id="reclaimable-total" class="hero-number">–</div>
+            <p id="hero-clean" class="hero-clean" hidden>이 위치에서 정리할 만한 것을 찾지 못했습니다.</p>
             <div class="risk-bars" id="risk-bars"></div>
             <div class="hero-meta" id="hero-meta"></div>
           </div>
         </div>
 
         <div class="results-tools" role="group" aria-label="결과 필터 및 작업">
+          <div class="tools-filters">
           <input id="result-search" class="tool-input" type="search"
             placeholder="파일명, 경로, 추천 이유 검색" aria-label="결과 검색" />
           <select id="risk-filter" class="tool-select" aria-label="위험도 필터">
@@ -226,7 +228,8 @@
             <option value="name">이름순</option>
           </select>
           <span id="result-filter-summary" class="tool-note" aria-live="polite"></span>
-          <div class="spacer"></div>
+          </div>
+          <div class="tools-actions">
           <button id="select-low-risk" class="btn ghost select-low-risk" type="button"
             title="재생성 가능한 낮은 위험 항목을 선택 목록에 추가">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/><path d="M12 3v3M4.5 6.5l2 2M19.5 6.5l-2 2"/></svg>
@@ -244,6 +247,7 @@
             <div id="tool-more-pop" class="tool-menu-pop" role="menu" hidden>
               <button id="export-scan" class="tool-menu-item" type="button" role="menuitem">JSON으로 저장</button>
             </div>
+          </div>
           </div>
         </div>
 
@@ -454,10 +458,19 @@
           <button id="empty-q" class="btn danger" type="button" disabled>선택 항목 휴지통으로</button>
         </div>
       </header>
+      <div id="q-overview" class="q-overview" hidden></div>
       <div id="q-tools" class="results-tools" role="group" aria-label="격리함 검색 및 선택" hidden>
-        <input id="q-search" class="tool-input" type="search" placeholder="원래 경로 검색" aria-label="격리함 경로 검색" />
-        <label class="chk"><input id="q-select-all" type="checkbox" /> 보이는 항목 전체 선택</label>
-        <span id="q-selection" class="tool-note" aria-live="polite">선택한 항목 없음</span>
+        <div class="tools-filters">
+          <input id="q-search" class="tool-input" type="search" placeholder="이름이나 원래 경로 검색" aria-label="격리함 경로 검색" />
+          <select id="q-sort" class="tool-select" aria-label="격리함 정렬">
+            <option value="recent">최근에 격리한 순</option>
+            <option value="size">큰 순</option>
+          </select>
+        </div>
+        <div class="tools-actions">
+          <span id="q-selection" class="tool-note" aria-live="polite">선택한 항목 없음</span>
+          <label class="chk"><input id="q-select-all" type="checkbox" /> 보이는 항목 전체 선택</label>
+        </div>
       </div>
       <div id="quarantine-list" class="quarantine-list"></div>
     </section>

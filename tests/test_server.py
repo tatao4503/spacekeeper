@@ -12,6 +12,11 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest import mock
 
+try:  # python -m unittest discover -s tests
+    import isolation  # noqa: F401  (실제 기록·알림 보호)
+except ImportError:  # python -m unittest tests.test_x
+    from tests import isolation  # noqa: F401
+
 from spacekeeper import apps as apps_module
 from spacekeeper import engine, launchd_agent, scheduler, server
 
@@ -290,6 +295,30 @@ class ServerSafetyTests(unittest.TestCase):
         self.assertGreater(payload["quarantined_bytes"], 0)
         self.assertEqual(payload["disk_space_freed_bytes"], 0)
         self.assertFalse(self.target.exists())
+
+    def test_app_icon_only_serves_app_bundles_in_the_application_folders(self) -> None:
+        from urllib.parse import quote
+
+        from spacekeeper import icons
+
+        with mock.patch.object(icons, "get_icon_bytes", return_value=b"PNG") as getter:
+            for bad in ("/etc/passwd", str(self.root / "Fake.app"), "/Applications/../etc/x.app"):
+                status, payload = self._get("/api/app-icon?path=" + quote(bad))
+                self.assertEqual(status, 400, bad)
+                self.assertIn("error", payload)
+            getter.assert_not_called()
+
+    def test_startup_items_tell_the_page_where_home_is(self) -> None:
+        status, payload = self._get("/api/startup-items")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["home"], str(Path.home()))
+
+    def test_quarantine_list_tells_the_page_where_home_is(self) -> None:
+        # 화면이 원래 경로를 ~로 줄일 때 홈을 짐작하지 않도록 서버가 알려준다.
+        status, payload = self._get("/api/quarantine")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["items"], [])
+        self.assertEqual(payload["home"], str(Path.home()))
 
     def test_apps_payload_keeps_partial_measurement_flags(self) -> None:
         app = apps_module.InstalledApp(

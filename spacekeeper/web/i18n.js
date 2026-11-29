@@ -394,7 +394,7 @@ const EN = {
     "Items moved from their original location. Restore them, or send approved ones to the macOS Trash.",
   "새로고침": "Refresh",
   "선택 항목 휴지통으로": "Move selected to Trash",
-  "원래 경로 검색": "Search original path",
+  
   "보이는 항목 전체 선택": "Select all shown",
   "격리함이 비어 있습니다": "Quarantine is empty",
   "되돌리기": "Restore",
@@ -829,6 +829,19 @@ const EN = {
   "해당 기기 연결 디버깅 시 재추출됩니다.":
     "Re-extracted when you debug that device.",
   "사용자가 분석을 중단했습니다.": "Analysis was stopped by the user.",
+  "정리할 항목을 격리하면 여기에 보관됩니다. 언제든 원래 자리로 되돌릴 수 있습니다.":
+    "Items you quarantine are kept here. You can put them back any time.",
+  "공간 요약으로 가기": "Go to Overview",
+  "이름이나 원래 경로 검색": "Search by name or original path",
+  "최근에 격리한 순": "Most recent first",
+  "큰 순": "Largest first",
+  "정리 후보 없음": "Nothing to clean up",
+  "이 위치에서 정리할 만한 것을 찾지 못했습니다.": "Nothing worth cleaning was found here.",
+  "큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시 가운데 여기서 잡힌 것이 없습니다. 공간이 어디에 쓰였는지는 다른 화면에서 볼 수 있습니다.":
+    "No large files, old downloads or rebuildable caches turned up here. Other screens show where the space went.",
+  "홈 폴더 전체 분석하기": "Analyze the whole home folder",
+  "시스템 데이터 살펴보기": "Look at System Data",
+  "디스크 지도 보기": "Open the disk map",
   "폴더 구조와 용량 비중을 분석하는 중… 큰 폴더는 안쪽까지 모두 재느라 시간이 걸립니다.":
     "Analyzing folder structure and sizes… large folders take a while because everything inside is measured.",
   "잔여 파일": "Leftover file",

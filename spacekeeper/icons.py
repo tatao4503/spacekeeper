@@ -33,16 +33,20 @@ def _read_plist_icon_name(app_path: Path) -> str | None:
     return icon_name
 
 
-def _cache_key(app_path: Path) -> str:
-    """앱 경로로부터 안전한 캐시 파일명을 생성합니다."""
+# 화면의 아이콘 칸은 40pt다. Retina(2x)에서 또렷하려면 그 두 배 이상이 필요하다.
+ICON_SIZE = 128
+
+
+def _cache_key(app_path: Path, size: int = ICON_SIZE) -> str:
+    """앱 경로와 크기로부터 안전한 캐시 파일명을 생성합니다."""
     md5_hex = hashlib.md5(str(app_path).encode()).hexdigest()
-    return f"{md5_hex}.png"
+    return f"{md5_hex}-{size}.png"
 
 
-def extract_app_icon(app_path: Path | str, size: int = 64) -> Path | None:
+def extract_app_icon(app_path: Path | str, size: int = ICON_SIZE) -> Path | None:
     """앱 번들의 아이콘을 PNG로 변환하여 캐시 경로를 반환합니다."""
     app_path = Path(app_path).resolve()
-    cache_path = ICON_CACHE_DIR / _cache_key(app_path)
+    cache_path = ICON_CACHE_DIR / _cache_key(app_path, size)
 
     if cache_path.exists():
         return cache_path
@@ -75,7 +79,7 @@ def extract_app_icon(app_path: Path | str, size: int = 64) -> Path | None:
     return None
 
 
-def get_icon_bytes(app_path: Path | str, size: int = 64) -> bytes | None:
+def get_icon_bytes(app_path: Path | str, size: int = ICON_SIZE) -> bytes | None:
     """앱 아이콘 PNG 바이트를 반환합니다."""
     icon_path = extract_app_icon(app_path, size)
     if icon_path is None:

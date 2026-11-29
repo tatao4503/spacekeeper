@@ -701,7 +701,10 @@ class _Handler(BaseHTTPRequestHandler):
             except engine.EngineRecoveryError as exc:
                 self._send_json({"error": str(exc)}, status=500)
                 return
-            self._send_json({"items": [r.to_dict() for r in items]})
+            # home: 화면이 원래 경로를 ~로 줄여 보여줄 때 쓴다(짐작하지 않게).
+            self._send_json(
+                {"items": [r.to_dict() for r in items], "home": str(Path.home())}
+            )
         elif route.path == "/api/diagnostics":
             self._send_json(
                 diagnostics.diagnose_environment(
@@ -779,6 +782,7 @@ class _Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
+            payload["home"] = str(Path.home())  # 화면이 경로를 ~로 줄일 때 쓴다
             _register_startup(self.state, payload)
             self._send_json(payload)
         elif route.path == "/api/large-files":
@@ -816,8 +820,18 @@ class _Handler(BaseHTTPRequestHandler):
             if not app_path:
                 self._send_json({"error": "path 파라미터가 필요합니다."}, status=400)
                 return
+            from .apps import APP_DIRS
             from .icons import get_icon_bytes
-            icon_data = get_icon_bytes(app_path)
+
+            # 앱 화면이 보여주는 앱만: 응용 프로그램 폴더 바로 아래의 .app 번들.
+            candidate = Path(app_path)
+            allowed = candidate.suffix == ".app" and any(
+                candidate.parent == app_dir for app_dir in APP_DIRS
+            )
+            if not allowed:
+                self._send_json({"error": "앱 번들 경로가 아닙니다."}, status=400)
+                return
+            icon_data = get_icon_bytes(candidate)
             if icon_data:
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")

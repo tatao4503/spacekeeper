@@ -1,30 +1,71 @@
 "use strict";
 
+/* 선 아이콘 한 벌 — 사이드바 아이콘과 같은 24칸·같은 굵기. 이모지는 쓰지 않는다
+   (시스템마다 모양이 다르고, 선 아이콘과 섞이면 화면이 어수선해진다). */
+const SK_ICON = {
+  folder: `<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>`,
+  file: `<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5"/>`,
+  doc: `<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 15.5h6"/>`,
+  stack: `<rect x="4" y="5" width="16" height="4" rx="1.2"/><rect x="4" y="10.5" width="16" height="4" rx="1.2"/><rect x="4" y="16" width="16" height="3.5" rx="1.2"/>`,
+  cloud: `<path d="M7.5 18.5a4 4 0 0 1-.6-7.95 5.5 5.5 0 0 1 10.6 1.2 3.4 3.4 0 0 1-.5 6.75z"/>`,
+  box: `<path d="M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="M4.5 7.7L12 12l7.5-4.3M12 12v8.5"/>`,
+  database: `<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>`,
+  wrench: `<path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17v3h3l5.3-5.3a4 4 0 0 0 5.3-5.3l-2.7 2.7-2.4-.6-.6-2.4z"/>`,
+  phone: `<rect x="6.5" y="3.5" width="11" height="17" rx="2"/><path d="M11 17.5h2"/>`,
+  archive: `<rect x="4" y="5.5" width="16" height="4" rx="1"/><path d="M5.5 9.5v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9M10 13h4"/>`,
+  layers: `<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>`,
+  code: `<path d="M9 8l-4.5 4L9 16M15 8l4.5 4L15 16"/>`,
+  chip: `<rect x="7.5" y="7.5" width="9" height="9" rx="1.5"/><path d="M10 4v3.5M14 4v3.5M10 16.5V20M14 16.5V20M4 10h3.5M4 14h3.5M16.5 10H20M16.5 14H20"/>`,
+  flask: `<path d="M9.5 3.5h5M10.5 3.5v5.5l-5 9a1.6 1.6 0 0 0 1.4 2.5h10.2a1.6 1.6 0 0 0 1.4-2.5l-5-9V3.5M8 14.5h8"/>`,
+  download: `<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>`,
+  window: `<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M4 9h16"/>`,
+  film: `<rect x="4.5" y="5.5" width="15" height="13" rx="1.5"/><path d="M8 5.5v13M16 5.5v13M4.5 9.8H8M4.5 14.2H8M16 9.8h3.5M16 14.2h3.5"/>`,
+  image: `<rect x="4.5" y="5.5" width="15" height="13" rx="1.5"/><circle cx="9" cy="10" r="1.2"/><path d="M5 16.5l4.5-4 3.5 3 2.5-2 3.5 3"/>`,
+  disk: `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.8"/>`,
+  globe: `<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.6 2.3 2.6 13.7 0 16M12 4c-2.6 2.3-2.6 13.7 0 16"/>`,
+  mail: `<rect x="4" y="6.5" width="16" height="11" rx="1.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>`,
+  search: `<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>`,
+  restore: `<path d="M8.5 6.5L4 11l4.5 4.5"/><path d="M4 11h10.5a5 5 0 0 1 0 10H11"/>`,
+  trash: `<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5L17 7M10 11v6M14 11v6"/>`,
+  eye: `<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>`,
+  plus: `<path d="M12 5v14M5 12h14"/>`,
+  power: `<path d="M12 4v8"/><path d="M7.5 6.8a7 7 0 1 0 9 0"/>`,
+  lock: `<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>`,
+  copy: `<rect x="8.5" y="8.5" width="11" height="11" rx="1.8"/><path d="M5.5 15.5h-1v-10a1 1 0 0 1 1-1h10v1"/>`,
+};
+const LF_KIND_ICON = {
+  video: "film", image: "image", archive: "archive", disk_image: "disk",
+  document: "doc", code: "code", other: "file",
+};
+function skIcon(name) {
+  return `<svg class="sk-ic" viewBox="0 0 24 24" aria-hidden="true">${SK_ICON[name] || SK_ICON.file}</svg>`;
+}
+
 const CATEGORY_META = {
-  project_dependency: { icon: "📦", label: "프로젝트 의존성" },
-  package_cache: { icon: "🗃️", label: "패키지 캐시" },
-  build_cache: { icon: "🏗️", label: "빌드 캐시" },
-  rust_build: { icon: "🦀", label: "Rust 빌드 산출물" },
-  xcode_derived_data: { icon: "🔨", label: "Xcode 파생 데이터" },
-  xcode_simulator: { icon: "📱", label: "Xcode 시뮬레이터" },
-  xcode_device_support: { icon: "📲", label: "iOS/watchOS 기기 기호" },
-  xcode_archives: { icon: "📦", label: "Xcode 아카이브" },
-  docker_data: { icon: "🐳", label: "Docker 캐시/데이터" },
-  homebrew_cache: { icon: "🍺", label: "Homebrew 캐시" },
-  cocoapods_cache: { icon: "🍫", label: "CocoaPods 캐시" },
-  pip_cache: { icon: "🐍", label: "pip 캐시" },
-  go_cache: { icon: "🦫", label: "Go 빌드 캐시" },
-  maven_cache: { icon: "☕", label: "Maven 라이브러리 캐시" },
-  android_emulator: { icon: "🤖", label: "Android 에뮬레이터" },
-  app_cache: { icon: "💾", label: "앱 캐시" },
-  user_cache: { icon: "📁", label: "사용자 캐시" },
-  local_ai_model: { icon: "🧠", label: "로컬 AI 모델" },
-  test_cache: { icon: "🧪", label: "테스트 캐시" },
-  tool_cache: { icon: "🛠️", label: "도구 캐시" },
-  python_cache: { icon: "🐍", label: "Python 캐시" },
-  large_file: { icon: "🗂️", label: "큰 파일" },
-  old_download: { icon: "⬇️", label: "오래된 다운로드" },
-  installer_or_archive: { icon: "🧰", label: "설치·압축 파일" },
+  project_dependency: { icon: "box", label: "프로젝트 의존성" },
+  package_cache: { icon: "database", label: "패키지 캐시" },
+  build_cache: { icon: "wrench", label: "빌드 캐시" },
+  rust_build: { icon: "wrench", label: "Rust 빌드 산출물" },
+  xcode_derived_data: { icon: "wrench", label: "Xcode 파생 데이터" },
+  xcode_simulator: { icon: "phone", label: "Xcode 시뮬레이터" },
+  xcode_device_support: { icon: "phone", label: "iOS/watchOS 기기 기호" },
+  xcode_archives: { icon: "archive", label: "Xcode 아카이브" },
+  docker_data: { icon: "layers", label: "Docker 캐시/데이터" },
+  homebrew_cache: { icon: "database", label: "Homebrew 캐시" },
+  cocoapods_cache: { icon: "database", label: "CocoaPods 캐시" },
+  pip_cache: { icon: "database", label: "pip 캐시" },
+  go_cache: { icon: "wrench", label: "Go 빌드 캐시" },
+  maven_cache: { icon: "database", label: "Maven 라이브러리 캐시" },
+  android_emulator: { icon: "phone", label: "Android 에뮬레이터" },
+  app_cache: { icon: "window", label: "앱 캐시" },
+  user_cache: { icon: "folder", label: "사용자 캐시" },
+  local_ai_model: { icon: "chip", label: "로컬 AI 모델" },
+  test_cache: { icon: "flask", label: "테스트 캐시" },
+  tool_cache: { icon: "wrench", label: "도구 캐시" },
+  python_cache: { icon: "code", label: "Python 캐시" },
+  large_file: { icon: "file", label: "큰 파일" },
+  old_download: { icon: "download", label: "오래된 다운로드" },
+  installer_or_archive: { icon: "archive", label: "설치·압축 파일" },
 };
 const RISK_LABEL = { low: "낮은 위험", medium: "확인 필요", high: "높은 주의" };
 const DIAGNOSTIC_STATUS = {
@@ -62,7 +103,7 @@ function fmtBytes(v) {
     n /= 1024;
   }
 }
-function catMeta(cat) { return CATEGORY_META[cat] || { icon: "📄", label: cat }; }
+function catMeta(cat) { return CATEGORY_META[cat] || { icon: "file", label: cat }; }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -617,7 +658,13 @@ function animateBytes(el, target) {
 }
 
 function renderResults(data) {
-  document.getElementById("results").hidden = false;
+  const results = document.getElementById("results");
+  results.hidden = false;
+  // 후보도 중복도 없으면 "0 B"를 크게 띄우는 대신 그렇게 말한다.
+  const clean = !(data.entries || []).length && !(data.duplicates || []).length;
+  results.classList.toggle("is-clean", clean);
+  document.getElementById("hero-eyebrow").textContent = clean ? "정리 후보 없음" : "정리 후보 용량";
+  document.getElementById("hero-clean").hidden = !clean;
 
   const usedRatio = data.disk.total ? data.disk.used / data.disk.total : 0;
   const circ = 2 * Math.PI * 52;
@@ -638,18 +685,19 @@ function renderResults(data) {
     seg.style.width = (risk[r] / total * 100) + "%";
     bars.appendChild(seg);
   }
+  // 구분점을 따로 두면 줄이 바뀔 때 점만 줄 끝에 남는다. 간격으로만 나눈다.
   const excludedMeta = data.skipped?.excluded_paths
-    ? `<span class="sep">·</span><span>제외 경로 ${data.skipped.excluded_paths}건</span>`
+    ? `<span>제외 경로 ${data.skipped.excluded_paths}건</span>`
     : "";
   const permissionMeta = data.skipped?.permission_denied
-    ? `<span class="sep">·</span><button class="meta-link" type="button" data-open-diagnostics>` +
+    ? `<button class="meta-link" type="button" data-open-diagnostics>` +
       `권한 제한 ${data.skipped.permission_denied}건 확인</button>`
     : "";
   const heroMeta = document.getElementById("hero-meta");
   heroMeta.innerHTML =
-    ["low", "medium", "high"].map((r) =>
-      `<span><span class="dot ${r}"></span>${RISK_LABEL[r]} ${fmtBytes(risk[r])}</span>`).join("") +
-    `<span class="sep">·</span><span>파일 ${data.scanned_files.toLocaleString()}개 · ${data.duration.toFixed(1)}초</span>` +
+    (clean ? "" : ["low", "medium", "high"].map((r) =>
+      `<span><span class="dot ${r}"></span>${RISK_LABEL[r]} ${fmtBytes(risk[r])}</span>`).join("")) +
+    `<span class="meta-scan">파일 ${data.scanned_files.toLocaleString()}개 · ${data.duration.toFixed(1)}초</span>` +
     excludedMeta + permissionMeta;
   heroMeta.querySelector("[data-open-diagnostics]")?.addEventListener(
     "click",
@@ -720,7 +768,29 @@ function renderFilteredResults() {
   if (hiddenSelected) filterSummary += ` · 숨겨진 선택 ${hiddenSelected}개`;
   document.getElementById("result-filter-summary").textContent = filterSummary;
   if (!filtered.length) {
-    list.innerHTML = `<div class="q-empty">현재 검색과 필터 조건에 맞는 항목이 없습니다.</div>`;
+    if (!lastScan.entries.length) {
+      // 걸러서 없는 게 아니라 처음부터 후보가 없는 경우
+      const isHome = resolvePath() === "~";
+      list.innerHTML = `
+        <div class="clean-card">
+          <p>큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시 가운데 여기서 잡힌 것이 없습니다. 공간이 어디에 쓰였는지는 다른 화면에서 볼 수 있습니다.</p>
+          <div class="clean-actions">
+            ${isHome ? "" : `<button class="btn primary" type="button" data-clean="home">홈 폴더 전체 분석하기</button>`}
+            <button class="btn ghost" type="button" data-clean="systemdata">시스템 데이터 살펴보기</button>
+            <button class="btn ghost" type="button" data-clean="spacetree">디스크 지도 보기</button>
+          </div>
+        </div>`;
+      list.querySelector('[data-clean="home"]')?.addEventListener("click", () => {
+        const preset = document.getElementById("preset");
+        preset.value = "home";
+        preset.dispatchEvent(new Event("change"));
+        document.getElementById("scan-btn").click();
+      });
+      list.querySelector('[data-clean="systemdata"]').addEventListener("click", () => switchView("systemdata"));
+      list.querySelector('[data-clean="spacetree"]').addEventListener("click", () => switchView("spacetree"));
+    } else {
+      list.innerHTML = `<div class="q-empty">현재 검색과 필터 조건에 맞는 항목이 없습니다.</div>`;
+    }
   }
   const maxCat = Math.max(1, ...order.map((cat) => sumBytes(groups[cat])));
   for (const cat of order) list.appendChild(renderCategory(cat, groups[cat], maxCat));
@@ -751,7 +821,7 @@ function renderCategory(cat, entries, maxCat = 1) {
   el.innerHTML = `
     <button type="button" class="cat-head" aria-expanded="${risk === "low"}" aria-controls="${bodyId}"
       aria-label="${escapeHtml(meta.label)} · ${entries.length}개 · ${fmtBytes(catBytes)} · ${RISK_LABEL[risk]}">
-      <span class="cat-icon" aria-hidden="true">${meta.icon}</span>
+      <span class="cat-icon" aria-hidden="true">${skIcon(meta.icon)}</span>
       <span class="cat-labels"><span class="cat-title">${meta.label}</span><span class="cat-sub">${entries.length}개 항목을 확인하세요</span></span>
       <span class="cat-track" aria-hidden="true"><span style="width:${pct}%"></span></span>
       <span class="cat-size"><b>${fmtBytes(catBytes)}</b><span class="badge ${risk}">${RISK_LABEL[risk]}</span><span class="cat-caret">›</span></span>
@@ -918,7 +988,7 @@ function renderApps(data) {
     el.innerHTML = `
       <button type="button" class="app-head" aria-expanded="false" aria-controls="${appBodyId}"
         aria-label="${escapeHtml(app.name)} · ${isEn() ? "total" : "전체"} ${escapeHtml(totalSize)} · ${isEn() ? `${app.leftovers.length} related files` : `관련 파일 ${app.leftovers.length}개`}">
-        <span class="app-icon" aria-hidden="true">${initial}</span>
+        <span class="app-icon" aria-hidden="true" data-app-path="${escapeHtml(app.path)}">${initial}</span>
         <span><span class="app-name">${escapeHtml(app.name)}</span>
           <span class="app-sub">${escapeHtml(isEn()
             ? `App ${appSize} · leftovers ${leftoverSize} · ${app.leftovers.length} files`
@@ -959,6 +1029,42 @@ function renderApps(data) {
     list.appendChild(el);
   }
   updateAppsSelection();
+  loadAppIcons(list);
+}
+
+/** 앱의 진짜 아이콘을 받아 첫 글자 자리에 넣는다. 못 받으면 첫 글자가 그대로 남는다.
+    img 태그는 인증 헤더를 못 보내므로 fetch로 받아 data: 주소로 바꾼다(CSP가 허용). */
+const appIconCache = new Map();
+async function loadAppIcons(root) {
+  for (const slot of root.querySelectorAll(".app-icon[data-app-path]")) {
+    const path = slot.dataset.appPath;
+    try {
+      if (!appIconCache.has(path)) {
+        const res = await fetch(`/api/app-icon?path=${encodeURIComponent(path)}`, {
+          headers: { "X-Spacekeeper-Token": API_TOKEN },
+          credentials: "same-origin",
+        });
+        if (!res.ok) { appIconCache.set(path, null); continue; }
+        const blob = await res.blob();
+        appIconCache.set(path, await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        }));
+      }
+      const url = appIconCache.get(path);
+      if (!url || !slot.isConnected) continue;
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = url;
+      slot.textContent = "";
+      slot.classList.add("has-img");
+      slot.appendChild(img);
+    } catch {
+      /* 첫 글자를 그대로 둔다 */
+    }
+  }
 }
 
 function syncAppAll(card) {
@@ -1006,44 +1112,144 @@ function filteredQuarantineItems() {
     item.original_path.toLocaleLowerCase("ko-KR").includes(query));
 }
 
+/** 격리 항목의 아이콘: 폴더인지, 파일이면 어떤 종류인지. */
+const Q_EXT_ICON = {
+  mov: "film", mp4: "film", mkv: "film", avi: "film", m4v: "film",
+  png: "image", jpg: "image", jpeg: "image", heic: "image", gif: "image", psd: "image",
+  zip: "archive", tar: "archive", gz: "archive", tgz: "archive", "7z": "archive", rar: "archive", xip: "archive",
+  dmg: "disk", iso: "disk", img: "disk", pkg: "box",
+  pdf: "doc", docx: "doc", pages: "doc", xlsx: "doc", pptx: "doc", key: "doc", hwp: "doc",
+  plist: "wrench", app: "window",
+};
+function quarantineIcon(item) {
+  const name = (item.original_path || "").split("/").pop() || "";
+  const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+  if (Q_EXT_ICON[ext]) return Q_EXT_ICON[ext];
+  return /director|cache|folder/.test(item.kind || "") ? "folder" : "file";
+}
+
+/** 홈 폴더를 ~로 줄인 상위 경로. 홈 경로는 서버가 알려준 값만 쓴다. */
+let quarantineHome = "";
+function shortParent(path) {
+  const parts = path.split("/");
+  parts.pop();
+  const parent = parts.join("/") || "/";
+  if (quarantineHome && (parent === quarantineHome || parent.startsWith(quarantineHome + "/"))) {
+    return "~" + parent.slice(quarantineHome.length);
+  }
+  return parent;
+}
+
+/** "3일 전" 같은 상대 시각. 정확한 시각은 title로 준다. */
+function relativeTime(timestamp) {
+  if (!timestamp) return isEn() ? "time unknown" : "시각 정보 없음";
+  const diff = timestamp - Date.now() / 1000;
+  const rtf = new Intl.RelativeTimeFormat(isEn() ? "en" : "ko", { numeric: "auto" });
+  const abs = Math.abs(diff);
+  if (abs < 60) return isEn() ? "just now" : "방금";
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
+  if (abs < 86400 * 30) return rtf.format(Math.round(diff / 86400), "day");
+  if (abs < 86400 * 365) return rtf.format(Math.round(diff / (86400 * 30)), "month");
+  return rtf.format(Math.round(diff / (86400 * 365)), "year");
+}
+
+/** 최근순으로 볼 때 묶는 날짜 구간. */
+function quarantineBucket(timestamp) {
+  const en = isEn();
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
+  if (timestamp >= startOfToday) return en ? "Today" : "오늘";
+  if (timestamp >= startOfToday - 86400) return en ? "Yesterday" : "어제";
+  if (timestamp >= startOfToday - 86400 * 6) return en ? "This week" : "이번 주";
+  if (timestamp >= startOfToday - 86400 * 30) return en ? "This month" : "이번 달";
+  return en ? "Earlier" : "그 전";
+}
+
 function renderQuarantine() {
   const list = document.getElementById("quarantine-list");
   const tools = document.getElementById("q-tools");
+  const overview = document.getElementById("q-overview");
+  const en = isEn();
   const totalBytes = lastQuarantine.reduce(
     (total, item) => total + item.allocated_bytes,
     0,
   );
-  document.getElementById("q-summary").textContent = lastQuarantine.length
-    ? `${lastQuarantine.length}개 항목 · ${fmtBytes(totalBytes)} 보관 중`
-    : "격리함이 비어 있습니다";
+  document.getElementById("q-summary").textContent = "";
+  document.getElementById("q-summary").hidden = true;
   tools.hidden = lastQuarantine.length === 0;
+  overview.hidden = lastQuarantine.length === 0;
 
   if (!lastQuarantine.length) {
-    list.innerHTML = `<div class="q-empty">아직 격리한 항목이 없습니다.<br />‘공간 요약’에서 정리할 항목을 선택해보세요.</div>`;
+    list.innerHTML = `
+      <div class="q-empty q-empty-rich">
+        <span class="q-empty-icon" aria-hidden="true">${skIcon("archive")}</span>
+        <b>격리함이 비어 있습니다</b>
+        <span>정리할 항목을 격리하면 여기에 보관됩니다. 언제든 원래 자리로 되돌릴 수 있습니다.</span>
+        <button class="btn primary" type="button" data-go-dashboard>공간 요약으로 가기</button>
+      </div>`;
+    list.querySelector("[data-go-dashboard]").addEventListener("click", () => switchView("dashboard"));
     updateQSelection();
     return;
   }
 
-  const filtered = filteredQuarantineItems();
+  // 맨 위: 지금 얼마를 보관 중인지, 공간이 생기려면 무엇이 남았는지
+  overview.innerHTML = `
+    <div class="q-overview-main">
+      <span class="q-overview-num">${escapeHtml(fmtBytes(totalBytes))}</span>
+      <span class="q-overview-sub">${escapeHtml(en
+        ? `held in ${lastQuarantine.length} item${lastQuarantine.length === 1 ? "" : "s"}`
+        : `보관 중 · 항목 ${lastQuarantine.length}개`)}</span>
+    </div>
+    <ol class="q-steps" aria-label="${escapeHtml(en ? "How space gets freed" : "공간이 생기는 순서")}">
+      <li class="is-here"><b>${escapeHtml(en ? "Quarantine" : "격리함")}</b><span>${escapeHtml(en ? "Here now. Disk space hasn't changed." : "지금 여기. 디스크 공간은 그대로입니다.")}</span></li>
+      <li><b>${escapeHtml(en ? "Trash" : "휴지통")}</b><span>${escapeHtml(en ? "Send what you're sure about." : "확신하는 것만 보냅니다.")}</span></li>
+      <li><b>${escapeHtml(en ? "Empty the Trash" : "휴지통 비우기")}</b><span>${escapeHtml(en ? "Only then is the space free." : "그때 공간이 생깁니다.")}</span></li>
+    </ol>`;
+
+  const sortMode = document.getElementById("q-sort")?.value || "recent";
+  const filtered = filteredQuarantineItems().slice().sort((x, y) =>
+    sortMode === "size"
+      ? y.allocated_bytes - x.allocated_bytes
+      : (y.quarantined_at || 0) - (x.quarantined_at || 0));
   if (!filtered.length) {
     list.innerHTML = `<div class="q-empty">검색한 경로와 일치하는 항목이 없습니다.</div>`;
     updateQSelection();
     return;
   }
 
+  const biggest = Math.max(1, ...lastQuarantine.map((item) => item.allocated_bytes));
   list.innerHTML = "";
+  let bucket = null;
   for (const item of filtered) {
+    if (sortMode === "recent") {
+      const next = quarantineBucket(item.quarantined_at || 0);
+      if (next !== bucket) {
+        bucket = next;
+        const head = document.createElement("h2");
+        head.className = "q-group";
+        head.textContent = bucket;
+        list.appendChild(head);
+      }
+    }
     const el = document.createElement("div");
     el.className = "q-item";
     const actionId = escapeHtml(item.action_id);
+    const name = item.original_path.split("/").pop() || item.original_path;
+    const barPct = Math.max(1.5, (item.allocated_bytes / biggest) * 100);
     el.innerHTML = `
       <input class="q-check" type="checkbox" data-q-id="${actionId}"
         aria-label="격리 항목 선택: ${escapeHtml(item.original_path)}"
         ${selQ.has(item.action_id) ? "checked" : ""} />
-      <span class="cat-icon" aria-hidden="true">↩</span>
-      <span class="entry-main">
-        <span class="entry-path" title="${escapeHtml(item.original_path)}">${escapeHtml(item.original_path)}</span>
-        <span class="entry-reason">${fmtBytes(item.allocated_bytes)} · ${formatQuarantinedAt(item.quarantined_at)}</span>
+      <span class="q-icon" aria-hidden="true">${skIcon(quarantineIcon(item))}</span>
+      <span class="q-main">
+        <span class="q-name" title="${escapeHtml(item.original_path)}">${escapeHtml(name)}</span>
+        <span class="q-from" title="${escapeHtml(item.original_path)}">${escapeHtml(shortParent(item.original_path))}</span>
+        <span class="q-bar" aria-hidden="true"><span style="width:${barPct}%"></span></span>
+      </span>
+      <span class="q-num">
+        <b>${escapeHtml(fmtBytes(item.allocated_bytes))}</b>
+        <span title="${escapeHtml(formatQuarantinedAt(item.quarantined_at))}">${escapeHtml(relativeTime(item.quarantined_at))}</span>
       </span>
       ${finderRevealButton(
         item.action_id,
@@ -1055,8 +1261,10 @@ function renderQuarantine() {
         aria-label="원래 위치로 복원: ${escapeHtml(item.original_path)}">원래 위치로</button>`;
     el.querySelector("[data-q-id]").addEventListener("change", (event) => {
       event.currentTarget.checked ? selQ.add(item.action_id) : selQ.delete(item.action_id);
+      el.classList.toggle("is-selected", event.currentTarget.checked);
       updateQSelection();
     });
+    el.classList.toggle("is-selected", selQ.has(item.action_id));
     el.querySelector("[data-restore]").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
@@ -1113,6 +1321,7 @@ async function loadQuarantine() {
   try {
     const data = await api("/api/quarantine");
     lastQuarantine = data.items;
+    quarantineHome = data.home || "";
     selQ.clear();
     renderQuarantine();
   } catch (e) {
@@ -1358,15 +1567,15 @@ function renderBreadcrumb(fullPath) {
   if (!bc) return;
   const parts = fullPath.split("/").filter(Boolean);
   let accumulated = "";
-  let html = `<span class="tree-bc-item" data-path="/">/ (Root)</span>`;
+  let html = `<button type="button" class="tree-bc-item" data-path="/">${isEn() ? "Disk" : "디스크"}</button>`;
   for (let i = 0; i < parts.length; i++) {
     accumulated += "/" + parts[i];
     const isLast = i === parts.length - 1;
     if (isLast) {
-      html += ` <span aria-hidden="true">/</span> <span class="tree-bc-curr">${escapeHtml(parts[i])}</span>`;
+      html += ` <span class="tree-bc-sep" aria-hidden="true">›</span> <span class="tree-bc-curr" aria-current="page">${escapeHtml(parts[i])}</span>`;
     } else {
       const p = accumulated;
-      html += ` <span aria-hidden="true">/</span> <span class="tree-bc-item" data-path="${escapeHtml(p)}">${escapeHtml(parts[i])}</span>`;
+      html += ` <span class="tree-bc-sep" aria-hidden="true">›</span> <button type="button" class="tree-bc-item" data-path="${escapeHtml(p)}">${escapeHtml(parts[i])}</button>`;
     }
   }
   bc.innerHTML = html;
@@ -1411,60 +1620,209 @@ function squarify(areas, x, y, w, h) {
   return out;
 }
 
+const TM_KIND_ICON = { dir: "folder", file: "file", other: "stack", cloud: "cloud" };
+const tmIcon = (kind) => skIcon(TM_KIND_ICON[kind] || "file");
+
+/** 일부만 잰 크기에는 "이상"을 붙인다. */
+function tmSize(node) {
+  return node.partial
+    ? (isEn() ? `${node.allocated_human} or more` : `${node.allocated_human} 이상`)
+    : node.allocated_human;
+}
+
+let lastTreeNode = null;
+
 function renderTreemap(treeNode) {
   const container = document.getElementById("tree-view-container");
   if (!container) return;
+  lastTreeNode = treeNode;
+  const en = isEn();
   const children = (treeNode.children || []).filter((c) => Number(c.allocated_bytes) > 0);
   if (!children.length) {
     container.innerHTML = `<div class="q-empty">폴더에 포함된 항목이 없거나 접근할 수 없습니다.</div>`;
     return;
   }
-  container.innerHTML = "";
-  const canvas = document.createElement("div");
-  canvas.className = "treemap-canvas";
-  container.appendChild(canvas);
-
-  const W = Math.max(320, canvas.clientWidth || container.clientWidth || 900);
-  const H = 470;
-  canvas.style.height = `${H}px`;
-
   const total = children.reduce((a, c) => a + Number(c.allocated_bytes || 0), 0) || 1;
+  const share = (c) => Number(c.allocated_bytes || 0) / total;
+  const pctText = (c) => {
+    const p = share(c) * 100;
+    return p < 1 ? "<1%" : `${Math.round(p)}%`;
+  };
+  const fileCount = Number(treeNode.file_count || 0).toLocaleString();
+
+  container.innerHTML = `
+    <div class="tm-summary">
+      <div class="tm-total">
+        <span class="tm-total-num">${escapeHtml(tmSize(treeNode))}</span>
+        <span class="tm-total-sub">${escapeHtml(en
+          ? `${children.length} items here · ${fileCount} files inside`
+          : `여기 항목 ${children.length}개 · 안쪽 파일 ${fileCount}개`)}</span>
+      </div>
+      <span class="tm-hint">${escapeHtml(en
+        ? "Area and depth of color both show size. Click a folder to go inside."
+        : "넓이와 색의 진하기가 모두 크기입니다. 폴더를 누르면 안으로 들어갑니다.")}</span>
+    </div>
+    <div class="tm-layout">
+      <div class="treemap-canvas" role="group" aria-label="${escapeHtml(en ? "Disk map" : "디스크 지도")}"></div>
+      <div class="tm-rank">
+        <h2 class="tm-rank-title">${escapeHtml(en ? "Largest here" : "여기서 큰 순서")}</h2>
+        <ol class="tm-rank-list"></ol>
+      </div>
+    </div>
+    <div class="tm-tip" role="status" hidden></div>`;
+
+  const canvas = container.querySelector(".treemap-canvas");
+  const rankList = container.querySelector(".tm-rank-list");
+  const tip = container.querySelector(".tm-tip");
+
+  const setActive = (index) => {
+    container.querySelectorAll("[data-tm]").forEach((el) => {
+      el.classList.toggle("is-active", index !== null && Number(el.dataset.tm) === index);
+    });
+    canvas.classList.toggle("has-active", index !== null);
+  };
+  const showTip = (child, event) => {
+    const kindNote = child.kind === "dir"
+      ? (en ? "Click to go inside" : "누르면 안으로 들어갑니다")
+      : child.kind === "cloud"
+        ? (en ? "Cloud folder — not measured" : "클라우드 폴더 — 재지 않았습니다")
+        : "";
+    tip.innerHTML =
+      `<b>${escapeHtml(child.name)}</b>` +
+      `<span>${escapeHtml(tmSize(child))} · ${pctText(child)}` +
+      `${child.kind !== "file" ? ` · ${en ? `${Number(child.file_count || 0).toLocaleString()} files` : `파일 ${Number(child.file_count || 0).toLocaleString()}개`}` : ""}</span>` +
+      (kindNote ? `<span class="tm-tip-note">${escapeHtml(kindNote)}</span>` : "");
+    tip.hidden = false;
+    const box = container.getBoundingClientRect();
+    const x = Math.min(event.clientX - box.left + 14, box.width - tip.offsetWidth - 8);
+    const y = Math.max(8, event.clientY - box.top - tip.offsetHeight - 12);
+    tip.style.transform = `translate(${Math.max(8, x)}px, ${y}px)`;
+  };
+  const hideTip = () => { tip.hidden = true; };
+
+  // 순위 목록: 정확한 비교는 여기서. 한 가지 색 막대, 가장 큰 항목이 기준.
+  const biggest = Number(children[0].allocated_bytes || 0) || 1;
+  children.slice(0, 12).forEach((child, i) => {
+    const isDir = child.kind === "dir";
+    const li = document.createElement("li");
+    const row = document.createElement(isDir ? "button" : "div");
+    if (isDir) row.type = "button";
+    row.className = "tm-row";
+    row.dataset.tm = String(i);
+    const barPct = Math.max(1.5, (Number(child.allocated_bytes || 0) / biggest) * 100);
+    row.innerHTML =
+      `<span class="tm-row-icon">${tmIcon(child.kind)}</span>` +
+      `<span class="tm-row-main"><span class="tm-row-name" title="${escapeHtml(child.name)}">${escapeHtml(child.name)}</span>` +
+      `<span class="tm-row-bar"><span style="width:${barPct}%"></span></span></span>` +
+      `<span class="tm-row-num"><b>${escapeHtml(child.allocated_human)}${child.partial ? `<span class="tm-partial"> ${en ? "or more" : "이상"}</span>` : ""}</b><span>${pctText(child)}</span></span>`;
+    row.addEventListener("pointerenter", () => setActive(i));
+    row.addEventListener("pointerleave", () => setActive(null));
+    if (isDir) {
+      row.addEventListener("focus", () => setActive(i));
+      row.addEventListener("blur", () => setActive(null));
+      row.addEventListener("click", () => loadSpaceTree(child.path));
+    }
+    li.appendChild(row);
+    rankList.appendChild(li);
+  });
+  if (children.length > 12) {
+    const more = document.createElement("li");
+    more.className = "tm-rank-more";
+    more.textContent = en
+      ? `and ${children.length - 12} smaller items`
+      : `그 밖에 작은 항목 ${children.length - 12}개`;
+    rankList.appendChild(more);
+  }
+  // 순위 목록과 나란히 있을 때는 지도 높이를 목록에 맞춘다.
+  const rankBox = container.querySelector(".tm-rank");
+  const sideBySide = rankBox.offsetTop < canvas.offsetTop + 40;
+  const W = Math.max(320, canvas.clientWidth || 640);
+  const H = sideBySide ? Math.min(640, Math.max(440, rankBox.offsetHeight)) : 460;
+  canvas.style.height = `${H}px`;
   const scale = (W * H) / total;
-  const areas = children.map((c) => Math.max(1, Number(c.allocated_bytes || 0) * scale));
-  const rects = squarify(areas, 0, 0, W, H);
+  const rects = squarify(children.map((c) => Math.max(1, Number(c.allocated_bytes || 0) * scale)), 0, 0, W, H);
+  const GAP = 2; // 타일 사이로 바탕이 보이는 틈
+  const topShare = share(children[0]) || 1; // 가장 큰 항목이 가장 진하다
 
   children.forEach((child, i) => {
     const r = rects[i];
     if (!r) return;
-    const pct = Math.max(1, Math.round((Number(child.allocated_bytes || 0) / total) * 100));
-    const gap = 2;
-    const block = document.createElement(child.kind === "dir" ? "button" : "div");
+    const w = Math.max(0, r.w - GAP);
+    const h = Math.max(0, r.h - GAP);
+    const isDir = child.kind === "dir";
+    const block = document.createElement(isDir ? "button" : "div");
+    if (isDir) block.type = "button";
     block.className = `tm-block kind-${escapeHtml(child.kind)}`;
-    block.style.cssText =
-      `left:${r.x + gap}px;top:${r.y + gap}px;` +
-      `width:${Math.max(0, r.w - gap * 2)}px;height:${Math.max(0, r.h - gap * 2)}px;`;
-    // 큰 블록일수록 진하게 (사이즈 히트맵)
-    block.style.setProperty("--tm-weight", String(Math.min(1, pct / 40)));
-    const roomy = r.w > 64 && r.h > 40;
-    const icon = child.kind === "dir" ? "📁" : child.kind === "other" ? "📦" : "📄";
-    // 권한이 없어 일부만 잰 폴더는 실제로 더 크다. 숫자만 보여주지 않는다.
-    const orMore = child.partial ? (isEn() ? " or more" : " 이상") : "";
-    block.title = `${child.name} · ${child.allocated_human}${orMore} (${pct}%)`;
+    block.dataset.tm = String(i);
+    block.style.cssText = `left:${r.x + GAP / 2}px;top:${r.y + GAP / 2}px;width:${w}px;height:${h}px;`;
+    // 한 가지 색의 농담: 차지하는 몫이 클수록 진하게 (제곱근으로 작은 것도 구분되게)
+    block.style.setProperty("--tm-depth", String(Math.round(9 + 37 * Math.sqrt(share(child) / topShare))));
+    block.setAttribute("aria-label",
+      `${child.name} · ${tmSize(child)} · ${pctText(child)}`);
+    const roomy = w > 76 && h > 44;
     if (roomy) {
       block.innerHTML =
-        `<span class="tm-name">${icon} ${escapeHtml(child.name)}</span>` +
+        `<span class="tm-label"><span class="tm-name">${tmIcon(child.kind)}<span>${escapeHtml(child.name)}</span></span>` +
         `<span class="tm-size">${escapeHtml(child.allocated_human)}` +
-        `${child.partial ? ` <span class="tm-partial">이상</span>` : ""} · ${pct}%</span>`;
-    } else if (r.w > 26 && r.h > 16) {
-      block.innerHTML = `<span class="tm-size tm-mini">${pct}%</span>`;
+        `${child.partial ? ` <span class="tm-partial">이상</span>` : ""} · ${pctText(child)}</span></span>`;
+    } else if (w > 30 && h > 18) {
+      block.innerHTML = `<span class="tm-size tm-mini">${pctText(child)}</span>`;
     }
-    if (child.kind === "dir") {
-      block.type = "button";
+
+    // 큰 폴더 타일 안에는 그 안의 구성을 한 단계 더 그린다.
+    const subs = (child.children || []).filter((c) => Number(c.allocated_bytes) > 0);
+    const innerW = w - 12, innerH = h - 52;
+    if (isDir && subs.length > 1 && innerW > 110 && innerH > 56) {
+      const inner = document.createElement("span");
+      inner.className = "tm-inner";
+      inner.style.cssText = `width:${innerW}px;height:${innerH}px;`;
+      const subTotal = subs.reduce((a, c) => a + Number(c.allocated_bytes || 0), 0) || 1;
+      const subScale = (innerW * innerH) / subTotal;
+      const subRects = squarify(subs.map((c) => Math.max(1, Number(c.allocated_bytes || 0) * subScale)), 0, 0, innerW, innerH);
+      subs.forEach((sub, j) => {
+        const sr = subRects[j];
+        if (!sr || sr.w < 5 || sr.h < 5) return;
+        const cell = document.createElement("span");
+        cell.className = `tm-sub kind-${escapeHtml(sub.kind)}`;
+        cell.style.cssText = `left:${sr.x + 1}px;top:${sr.y + 1}px;width:${Math.max(0, sr.w - 2)}px;height:${Math.max(0, sr.h - 2)}px;`;
+        if (sr.w > 64 && sr.h > 22) cell.textContent = sub.name;
+        inner.appendChild(cell);
+      });
+      block.appendChild(inner);
+    }
+
+    block.addEventListener("pointermove", (e) => { setActive(i); showTip(child, e); });
+    block.addEventListener("pointerleave", () => { setActive(null); hideTip(); });
+    if (isDir) {
+      block.addEventListener("focus", () => setActive(i));
+      block.addEventListener("blur", () => setActive(null));
       block.addEventListener("click", () => loadSpaceTree(child.path));
     }
     canvas.appendChild(block);
   });
+
 }
+
+// 사이드바: 아래에 가려진 항목이 있을 때만 끝을 흐린다.
+(function watchSidebarOverflow() {
+  const sidebar = document.querySelector(".sidebar");
+  if (!sidebar) return;
+  const update = () => {
+    const more = sidebar.scrollHeight - sidebar.clientHeight - sidebar.scrollTop > 6;
+    sidebar.classList.toggle("has-more", more);
+  };
+  sidebar.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+})();
+
+// 창 너비가 바뀌면 지도를 다시 배치한다.
+let treeResizeTimer = null;
+window.addEventListener("resize", () => {
+  if (!lastTreeNode || !document.getElementById("view-spacetree")?.classList.contains("active")) return;
+  clearTimeout(treeResizeTimer);
+  treeResizeTimer = setTimeout(() => renderTreemap(lastTreeNode), 160);
+});
 
 /* ---------- 시스템 데이터 해부 ---------- */
 const SD_ACTION = {
@@ -1711,7 +2069,7 @@ function renderLargeFiles(data) {
     el.className = "lf-item has-signals";
     el.innerHTML = `
       <button type="button" class="lf-head" aria-expanded="false">
-        <span class="lf-icon" aria-hidden="true">${f.kind_icon || "📁"}</span>
+        <span class="lf-icon" aria-hidden="true">${skIcon(LF_KIND_ICON[f.kind] || "file")}</span>
         <span class="entry-main">
           <span class="entry-path" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
           <span class="entry-reason">${escapeHtml(f.path)}</span>
@@ -1762,7 +2120,7 @@ function renderDecide(data) {
     el.className = "lf-item has-signals";
     el.innerHTML = `
       <button type="button" class="lf-head" aria-expanded="false">
-        <span class="lf-icon" aria-hidden="true">${f.kind_icon || "📁"}</span>
+        <span class="lf-icon" aria-hidden="true">${skIcon(LF_KIND_ICON[f.kind] || "file")}</span>
         <span class="entry-main">
           <span class="entry-path" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
           <span class="entry-reason">${escapeHtml(f.path)}</span>
@@ -1815,30 +2173,30 @@ function renderSignalCard(s) {
   // 출처
   if (s.sources && s.sources.length) {
     const hosts = [...new Set(s.sources.map(signalHost))].join(", ");
-    rows.push(sigRow("⬇︎", "받은 곳", escapeHtml(hosts), "이 위치에서 다시 받을 수 있습니다"));
+    rows.push(sigRow("download", "받은 곳", escapeHtml(hosts), "이 위치에서 다시 받을 수 있습니다"));
   } else {
-    rows.push(sigRow("⬇︎", "받은 곳", "기록 없음", "다운로드 출처 정보가 없습니다"));
+    rows.push(sigRow("download", "받은 곳", "기록 없음", "다운로드 출처 정보가 없습니다"));
   }
   // 마지막 사용
   if (s.has_open_record) {
-    rows.push(sigRow("👁", "마지막으로 연 날짜", escapeHtml(s.last_used_label), ""));
+    rows.push(sigRow("eye", "마지막으로 연 날짜", escapeHtml(s.last_used_label), ""));
   } else {
-    rows.push(sigRow("👁", "마지막으로 연 날짜", "열람 기록 없음", "macOS에 이 파일의 열람 기록이 남아 있지 않습니다"));
+    rows.push(sigRow("eye", "마지막으로 연 날짜", "열람 기록 없음", "macOS에 이 파일의 열람 기록이 남아 있지 않습니다"));
   }
   // 추가/수정
-  rows.push(sigRow("＋", "이 Mac에 추가", escapeHtml(s.added_label || "알 수 없음"),
+  rows.push(sigRow("plus", "이 Mac에 추가", escapeHtml(s.added_label || "알 수 없음"),
     s.modified_label ? `수정: ${escapeHtml(s.modified_label)}` : ""));
   // 로컬 복사본
   if (s.local_copy_count > 0) {
     const list = s.local_copies.map((p) => `<div class="sig-path">${escapeHtml(p)}</div>`).join("");
-    rows.push(sigRow("⧉", "다른 곳의 복사본", `${s.local_copy_count}개 (내용 동일)`, list));
+    rows.push(sigRow("copy", "다른 곳의 복사본", `${s.local_copy_count}개 (내용 동일)`, list));
   } else {
-    rows.push(sigRow("⧉", "다른 곳의 복사본", "찾지 못함",
+    rows.push(sigRow("copy", "다른 곳의 복사본", "찾지 못함",
       "같은 이름의 복사본을 찾지 못했습니다 (이름이 다른 복사본은 확인하지 못합니다)"));
   }
   // 클라우드
   if (s.cloud_match_count > 0) {
-    rows.push(sigRow("☁", "클라우드", `이름·크기가 같은 파일 ${s.cloud_match_count}개`,
+    rows.push(sigRow("cloud", "클라우드", `이름·크기가 같은 파일 ${s.cloud_match_count}개`,
       "내용까지 대조하지는 않았습니다"));
   }
   return `
@@ -1851,7 +2209,7 @@ function renderSignalCard(s) {
 function sigRow(icon, label, value, detail) {
   return `
     <div class="sig-row">
-      <span class="sig-icon" aria-hidden="true">${icon}</span>
+      <span class="sig-icon" aria-hidden="true">${skIcon(icon)}</span>
       <span class="sig-label">${label}</span>
       <span class="sig-value">${value}</span>
       ${detail ? `<span class="sig-detail">${detail}</span>` : ""}
@@ -1895,7 +2253,7 @@ function renderBrowserCaches(data) {
   for (const item of allItems) {
     const el = document.createElement("div");
     el.className = "bc-item";
-    const icon = item.browser === "Apple Mail" ? "✉️" : "🌐";
+    const icon = skIcon(item.browser === "Apple Mail" ? "mail" : "globe");
     el.innerHTML = `
       <span class="bc-icon" aria-hidden="true">${icon}</span>
       <span class="entry-main">
@@ -2044,11 +2402,11 @@ function renderTrendChart(scans) {
 }
 
 const HISTORY_META = {
-  scan: { icon: "🔍", cls: "scan", label: "스캔" },
-  quarantine: { icon: "📦", cls: "quarantine", label: "격리" },
-  restore: { icon: "↩︎", cls: "restore", label: "복원" },
-  empty: { icon: "🗑️", cls: "empty", label: "휴지통으로" },
-  systemdata: { icon: "🧩", cls: "scan", label: "시스템 데이터 측정" },
+  scan: { icon: "search", cls: "scan", label: "스캔" },
+  quarantine: { icon: "archive", cls: "quarantine", label: "격리" },
+  restore: { icon: "restore", cls: "restore", label: "복원" },
+  empty: { icon: "trash", cls: "empty", label: "휴지통으로" },
+  systemdata: { icon: "database", cls: "scan", label: "시스템 데이터 측정" },
 };
 
 function renderHistory(records) {
@@ -2085,7 +2443,7 @@ function renderHistory(records) {
         : `${r.count || 0}개 · ${fmtBytes(r.bytes || 0)}`;
     }
     row.innerHTML = `
-      <span class="hist-icon" aria-hidden="true">${meta.icon}</span>
+      <span class="hist-icon" aria-hidden="true">${skIcon(meta.icon)}</span>
       <span class="hist-main">
         <span class="hist-kind">${TR(meta.label)}</span>
         <span class="hist-detail">${detail}</span>
@@ -2190,6 +2548,7 @@ async function loadStartup() {
 
 function renderStartup(data) {
   const list = document.getElementById("startup-list");
+  const en = isEn();
   document.getElementById("startup-summary").textContent =
     `사용자 ${data.user_count}개 · 시스템 ${data.system_count}개`;
   list.innerHTML = "";
@@ -2198,26 +2557,57 @@ function renderStartup(data) {
     updateStartupSelection();
     return;
   }
-  for (const item of data.items) {
+  const home = data.home || "";
+  const short = (text) => (home ? String(text).split(home).join("~") : String(text));
+  const makeRow = (item) => {
     const row = document.createElement("div");
-    row.className = "q-item";
+    row.className = "q-item su-item" + (item.manageable ? "" : " is-locked");
+    const program = short(item.program || item.path);
     row.innerHTML = `
       <label class="entry-select">
-        <input type="checkbox" data-id="${item.action_id || ""}" ${item.manageable ? "" : "disabled"} />
+        <input class="q-check" type="checkbox" data-id="${item.action_id || ""}" ${item.manageable ? "" : "disabled"}
+          aria-label="${escapeHtml(item.label)}" />
+        <span class="q-icon" aria-hidden="true">${skIcon(item.manageable ? "power" : "lock")}</span>
+        <span class="q-main">
+          <span class="q-name" title="${escapeHtml(item.path)}">${escapeHtml(item.label)}</span>
+          <span class="q-from" title="${escapeHtml(item.program || item.path)}">${escapeHtml(program)}</span>
+        </span>
       </label>
-      <span class="entry-main">
-        <span class="entry-path" title="${escapeHtml(item.path)}">${escapeHtml(item.label)}</span>
-        <span class="entry-reason">${escapeHtml(item.program || item.path)}</span>
-      </span>
       <span class="badge ${item.manageable ? "low" : "medium"}">${item.manageable ? "사용자" : "시스템 · 잠김"}</span>`;
     const cb = row.querySelector("input[data-id]");
     if (item.manageable) {
       cb.addEventListener("change", () => {
         cb.checked ? selStartup.add(cb.dataset.id) : selStartup.delete(cb.dataset.id);
+        row.classList.toggle("is-selected", cb.checked);
         updateStartupSelection();
       });
+      if (selStartup.has(cb.dataset.id)) { cb.checked = true; row.classList.add("is-selected"); }
     }
-    list.appendChild(row);
+    return row;
+  };
+
+  // 내가 끌 수 있는 것을 먼저, 보기만 하는 시스템 항목은 접어 둔다.
+  const mine = data.items.filter((item) => item.manageable);
+  const system = data.items.filter((item) => !item.manageable);
+  if (mine.length) {
+    const head = document.createElement("h2");
+    head.className = "q-group";
+    head.textContent = en ? `You can turn these off (${mine.length})` : `끌 수 있는 항목 ${mine.length}개`;
+    list.appendChild(head);
+    for (const item of mine) list.appendChild(makeRow(item));
+  }
+  if (system.length) {
+    const box = document.createElement("details");
+    box.className = "su-system";
+    box.innerHTML = `
+      <summary>${escapeHtml(en ? `System items, view only (${system.length})` : `시스템 항목 ${system.length}개 — 보기만 가능`)}</summary>
+      <p class="su-note">${escapeHtml(en
+        ? "These live in system folders. Spacekeeper shows them but never changes them."
+        : "시스템 폴더에 있는 항목입니다. Spacekeeper는 보여주기만 하고 바꾸지 않습니다.")}</p>
+      <div class="su-system-list"></div>`;
+    const inner = box.querySelector(".su-system-list");
+    for (const item of system) inner.appendChild(makeRow(item));
+    list.appendChild(box);
   }
   updateStartupSelection();
 }
@@ -2408,6 +2798,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("refresh-q").addEventListener("click", loadQuarantine);
   document.getElementById("empty-q").addEventListener("click", emptyQuarantine);
   document.getElementById("q-search").addEventListener("input", renderQuarantine);
+  document.getElementById("q-sort").addEventListener("change", renderQuarantine);
   document.getElementById("q-select-all").addEventListener("change", (event) => {
     for (const item of filteredQuarantineItems()) {
       event.currentTarget.checked ? selQ.add(item.action_id) : selQ.delete(item.action_id);
