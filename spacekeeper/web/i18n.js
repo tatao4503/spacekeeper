@@ -829,6 +829,14 @@ const EN = {
   "해당 기기 연결 디버깅 시 재추출됩니다.":
     "Re-extracted when you debug that device.",
   "사용자가 분석을 중단했습니다.": "Analysis was stopped by the user.",
+  "원래 위치로": "Put back",
+  "격리함 정렬": "Sort quarantine",
+  "보관본 제외 모두 선택": "Select all but the kept copy",
+  "앱과 잔여 파일 모두 선택": "Select the app and its leftovers",
+  "응용 프로그램 본체": "The application itself",
+  "점검 실패": "Check failed",
+  "환경 상태를 불러오지 못했어요.": "Couldn't load the environment status.",
+  "Spacekeeper는 판단하지 않습니다. 아래 사실만 보고 직접 결정하세요.": "Spacekeeper doesn't judge. Look at the facts below and decide for yourself.",
   "정리할 항목을 격리하면 여기에 보관됩니다. 언제든 원래 자리로 되돌릴 수 있습니다.":
     "Items you quarantine are kept here. You can put them back any time.",
   "공간 요약으로 가기": "Go to Overview",

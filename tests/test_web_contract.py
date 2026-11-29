@@ -131,3 +131,51 @@ class SpaceTreeRequestOrderTests(unittest.TestCase):
         )
         catch_block = body[body.index("} catch (e) {"):]
         self.assertIn("if (request !== spaceTreeRequest) return;", catch_block)
+
+
+class StaticTextIsTranslatedTests(unittest.TestCase):
+    """화면에 고정으로 박힌 한국어 문구는 영어 사전(또는 패턴)에 있어야 한다.
+
+    2026-11-29: 격리함의 "원래 위치로" 버튼 등 8개가 영어 모드에서 한국어로 남아 있었다.
+    """
+
+    # 언어 선택 스위치의 "한국어"는 번역하지 않는 것이 맞다.
+    ALLOWED = {"한국어"}
+
+    def test_fixed_korean_text_in_the_page_has_an_english_entry(self) -> None:
+        import json
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node가 없어 i18n.js를 실행할 수 없습니다.")
+        web = ROOT / "spacekeeper" / "web"
+        script = r"""
+const fs = require("fs");
+const [i18n, ...files] = process.argv.slice(1);
+const make = new Function("window","localStorage","navigator","document","Node","NodeFilter","MutationObserver",
+  fs.readFileSync(i18n, "utf8") + "; return { EN, applyPatterns };");
+const { EN, applyPatterns } = make({}, { getItem: () => "en" }, { language: "en" },
+  { addEventListener() {} }, {}, {}, function () {});
+const seen = new Set(); const missing = [];
+const check = (raw) => {
+  const text = raw.replace(/\s+/g, " ").trim();
+  // 템플릿 값이 끼거나 코드 조각이 잡힌 것은 건너뛴다.
+  if (!text || /[;{}=]|\$\{/.test(text) || seen.has(text)) return;
+  seen.add(text);
+  if (EN[text] === undefined && applyPatterns(text) === null) missing.push(text);
+};
+for (const file of files) {
+  const source = fs.readFileSync(file, "utf8");
+  for (const m of source.matchAll(/>([^<>`]*[가-힣][^<>`]*)</g)) check(m[1]);
+  for (const m of source.matchAll(/(?:placeholder|title|aria-label)="([^"]*[가-힣][^"]*)"/g)) check(m[1]);
+}
+console.log(JSON.stringify(missing));
+"""
+        out = subprocess.run(
+            [node, "-e", script, str(web / "i18n.js"), str(web / "index.html"), str(web / "app.js")],
+            capture_output=True, text=True, timeout=30, check=True,
+        )
+        missing = [text for text in json.loads(out.stdout) if text not in self.ALLOWED]
+        self.assertEqual(missing, [], "영어 번역이 없는 화면 문구")
