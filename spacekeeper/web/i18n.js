@@ -671,8 +671,6 @@ const EN = {
   "정리할 브라우저 또는 메일 캐시가 없습니다.":
     "No browser or mail caches to clean.",
   "파일을 모으는 중…": "Gathering files…",
-  "폴더 구조와 용량 비중을 분석하는 중…":
-    "Analyzing folder structure and size distribution…",
   "폴더에 포함된 항목이 없거나 접근할 수 없습니다.":
     "The folder is empty or can't be accessed.",
   "표시할 앱이 없습니다.": "No apps to show.",
@@ -700,6 +698,7 @@ const EN = {
   // 브라우저·메일 캐시 라벨
   "Service Worker 캐시": "Service Worker cache",
   "메일 캐시": "Mail cache",
+  "코드 캐시": "Code cache",
   "브라우저 캐시": "Browser cache",
 
   // 카테고리 설명(이유)
@@ -830,6 +829,8 @@ const EN = {
   "해당 기기 연결 디버깅 시 재추출됩니다.":
     "Re-extracted when you debug that device.",
   "사용자가 분석을 중단했습니다.": "Analysis was stopped by the user.",
+  "폴더 구조와 용량 비중을 분석하는 중… 큰 폴더는 안쪽까지 모두 재느라 시간이 걸립니다.":
+    "Analyzing folder structure and sizes… large folders take a while because everything inside is measured.",
   "잔여 파일": "Leftover file",
 
   // 확인 모달
@@ -870,6 +871,8 @@ const EN_PATTERNS = [
   // 시스템 데이터: 권한이 없어 일부만 잰 영역
   [/^권한이 없어 (\d+)개 영역은 일부만 쟀습니다\. 실제 합계는 이보다 큽니다\. 시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한에서 Spacekeeper를 켜면 전부 잴 수 있습니다\.$/,
     (m) => `Without permission, ${m[1]} areas were only partly measured, so the real total is larger. Turn on Spacekeeper in System Settings → Privacy & Security → Full Disk Access to measure everything.`],
+  [/^권한이 없어 폴더 (\d+)곳은 살펴보지 못했습니다\. 그 안의 큰 파일은 이 목록에 없습니다\.$/,
+    (m) => `Couldn't look inside ${m[1]} folders without permission. Large files in them aren't listed.`],
   [/^권한이 없어 폴더 (\d+)곳을 열지 못했습니다\. 실제 크기는 이보다 클 수 있습니다\.$/,
     (m) => `Couldn't open ${m[1]} folders without permission. The real size may be larger.`],
   // 목록 요약

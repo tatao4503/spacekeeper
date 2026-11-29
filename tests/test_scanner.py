@@ -203,6 +203,64 @@ class ScannerTests(unittest.TestCase):
             self.assertEqual(tree["file_count"], 2)
             self.assertTrue(len(tree["children"]) >= 1)
 
+    def test_space_tree_counts_folders_deeper_than_max_depth(self) -> None:
+        # 예전에는 깊이 제한에 걸린 폴더를 폴더 항목 크기(수십 바이트)로만 셌다.
+        # 그래서 홈/Developer/web-app/node_modules 같은 용량이 지도에서 사라졌다.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            deep = root / "Developer" / "web-app" / "node_modules" / "pkg" / "lib"
+            deep.mkdir(parents=True)
+            payload = b"z" * (256 * 1024)
+            (deep / "index.js").write_bytes(payload)
+            (root / "small.txt").write_bytes(b"s" * 100)
+
+            tree = scanner.build_space_tree(root, max_depth=3)
+
+            developer = next(c for c in tree["children"] if c["name"] == "Developer")
+            self.assertGreaterEqual(developer["allocated_bytes"], len(payload))
+            self.assertEqual(developer["file_count"], 1)
+            web_app = developer["children"][0]
+            self.assertEqual(web_app["name"], "web-app")
+            node_modules = web_app["children"][0]
+            # 깊이 제한에 걸린 폴더: 안쪽 전체 크기, 눌러 들어갈 수 있게 dir, 구성은 비움
+            self.assertEqual(node_modules["kind"], "dir")
+            self.assertEqual(node_modules["children"], [])
+            self.assertGreaterEqual(node_modules["allocated_bytes"], len(payload))
+            self.assertFalse(node_modules["partial"])
+            self.assertEqual(tree["file_count"], 2)
+            self.assertEqual(tree["children"][0]["name"], "Developer")
+
+    def test_space_tree_marks_unreadable_folders_as_partial(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            locked = root / "a" / "b" / "locked"
+            (locked / "inner").mkdir(parents=True)
+            (locked / "inner" / "f.bin").write_bytes(b"x" * 4096)
+            (locked / "inner").chmod(0)
+            try:
+                tree = scanner.build_space_tree(root, max_depth=3)
+            finally:
+                (locked / "inner").chmod(0o755)
+            self.assertTrue(tree["partial"])
+            locked_node = tree["children"][0]["children"][0]["children"][0]
+            self.assertEqual(locked_node["name"], "locked")
+            self.assertTrue(locked_node["partial"])
+
+    def test_large_files_reports_folders_it_could_not_open(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "big.bin").write_bytes(b"b" * 8192)
+            locked = root / "locked"
+            locked.mkdir()
+            (locked / "hidden-big.bin").write_bytes(b"h" * 8192)
+            locked.chmod(0)
+            try:
+                result = scanner.find_large_files(root, min_bytes=4096)
+            finally:
+                locked.chmod(0o755)
+            self.assertEqual([f["name"] for f in result["files"]], ["big.bin"])
+            self.assertEqual(result["unreadable_dirs"], 1)
+
     def test_does_not_follow_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

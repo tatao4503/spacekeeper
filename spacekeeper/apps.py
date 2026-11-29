@@ -11,9 +11,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from .engine import _allocated_bytes
-
 from .report import format_bytes
+from .scanner import _allocated_size, _measure_dir
 
 APP_DIRS = (Path("/Applications"), Path.home() / "Applications")
 
@@ -51,11 +50,27 @@ _CATEGORY_MAP = {
 }
 
 
+def _measure(path: Path) -> tuple[int, bool]:
+    """(할당 바이트, 일부만 쟀는지). 못 읽은 곳이 있으면 실제 크기는 더 크다.
+
+    ~/Library/Containers 같은 곳은 macOS 개인정보 보호로 막혀 있어, 전에는 조용히
+    0으로 잡혔다(2026-11-25, 앱 8개가 '잔여 0MB'로 보임).
+    """
+    if path.is_dir() and not path.is_symlink():
+        size, _files, partial = _measure_dir(path)
+        return size, partial
+    try:
+        return _allocated_size(path.stat(follow_symlinks=False)), False
+    except OSError:
+        return 0, True
+
+
 @dataclass(frozen=True)
 class LeftoverItem:
     path: str
     allocated_bytes: int
     category: str = "support"
+    partial: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -63,6 +78,7 @@ class LeftoverItem:
             "allocated_bytes": self.allocated_bytes,
             "allocated_human": format_bytes(self.allocated_bytes),
             "category": self.category,
+            "partial": self.partial,
         }
 
 
@@ -73,10 +89,15 @@ class InstalledApp:
     bundle_id: str
     app_bytes: int
     leftovers: list[LeftoverItem]
+    app_partial: bool = False
 
     @property
     def leftover_bytes(self) -> int:
         return sum(item.allocated_bytes for item in self.leftovers)
+
+    @property
+    def leftover_partial(self) -> bool:
+        return any(item.partial for item in self.leftovers)
 
     @property
     def total_bytes(self) -> int:
@@ -86,6 +107,8 @@ class InstalledApp:
         payload = asdict(self)
         payload["leftover_bytes"] = self.leftover_bytes
         payload["total_bytes"] = self.total_bytes
+        payload["leftover_partial"] = self.leftover_partial
+        payload["total_partial"] = self.app_partial or self.leftover_partial
         payload["leftovers"] = [item.to_dict() for item in self.leftovers]
         payload["app_human"] = format_bytes(self.app_bytes)
         payload["leftover_human"] = format_bytes(self.leftover_bytes)
@@ -129,11 +152,13 @@ def _find_leftovers(bundle_id: str, app_stem: str) -> list[LeftoverItem]:
             ):
                 seen.add(entry)
                 category = _CATEGORY_MAP.get(sub, "support")
+                size, partial = _measure(entry)
                 found.append(
                     LeftoverItem(
                         path=str(entry),
-                        allocated_bytes=_allocated_bytes(entry),
+                        allocated_bytes=size,
                         category=category,
+                        partial=partial,
                     )
                 )
     return found
@@ -153,13 +178,15 @@ def scan_apps() -> list[InstalledApp]:
                 continue
             bundle_id = _bundle_id(entry)
             app_stem = entry.stem
+            app_bytes, app_partial = _measure(entry)
             apps.append(
                 InstalledApp(
                     name=app_stem,
                     path=str(entry),
                     bundle_id=bundle_id,
-                    app_bytes=_allocated_bytes(entry),
+                    app_bytes=app_bytes,
                     leftovers=_find_leftovers(bundle_id, app_stem),
+                    app_partial=app_partial,
                 )
             )
     apps.sort(key=lambda a: a.total_bytes, reverse=True)

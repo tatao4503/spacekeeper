@@ -53,5 +53,24 @@ class PhotoHashTests(unittest.TestCase):
             self.assertEqual(found, [])
 
 
+
+class UnreadableFolderTests(__import__("unittest").TestCase):
+    def test_counts_folders_it_could_not_open(self) -> None:
+        import tempfile
+        from pathlib import Path as P
+        from spacekeeper import photos as ph
+        with tempfile.TemporaryDirectory() as tmp:
+            root = P(tmp)
+            locked = root / "locked"
+            locked.mkdir()
+            locked.chmod(0)
+            try:
+                result = ph.find_similar_photos(root, min_bytes=0)
+            finally:
+                locked.chmod(0o755)
+        self.assertEqual(result["unreadable_dirs"], 1)
+        self.assertEqual(result["group_count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -424,6 +424,7 @@ def _apps_payload() -> dict:
                 "name": Path(item.path).name,
                 "allocated_bytes": item.allocated_bytes,
                 "allocated_human": format_bytes(item.allocated_bytes),
+                "partial": item.partial,
             }
             for item in app.leftovers
         ]
@@ -439,6 +440,10 @@ def _apps_payload() -> dict:
                 "leftover_human": format_bytes(app.leftover_bytes),
                 "total_bytes": app.total_bytes,
                 "total_human": format_bytes(app.total_bytes),
+                # 못 읽은 곳이 있으면 화면이 "이상"·"측정 못 함"으로 보여준다.
+                "app_partial": app.app_partial,
+                "leftover_partial": app.leftover_partial,
+                "total_partial": app.app_partial or app.leftover_partial,
                 "leftovers": leftovers,
             }
         )

@@ -88,6 +88,40 @@ class BrowserScanFakeDataTests(unittest.TestCase):
         self.assertEqual(len(chrome_entries), 1)
         self.assertGreater(chrome_entries[0]["allocated_bytes"], 0)
 
+    def test_scan_finds_chrome_cache_under_library_caches_for_every_profile(self) -> None:
+        # macOS Chrome의 실제 디스크 캐시 위치(2026-11-25 실측). 예전엔 이 위치를 몰라
+        # 535MB를 통째로 놓쳤다.
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            base = home / "Library" / "Caches" / "Google" / "Chrome"
+            for profile in ("Default", "Profile 1"):
+                for kind in ("Cache", "Code Cache"):
+                    d = base / profile / kind
+                    d.mkdir(parents=True)
+                    (d / "data_0").write_bytes(b"c" * 4096)
+            result = scan_browser_caches(home=home)
+
+        paths = sorted(e["path"] for e in result["browsers"] if e["browser"] == "Chrome")
+        self.assertEqual(len(paths), 4)
+        self.assertTrue(any(p.endswith("Profile 1/Code Cache") for p in paths))
+        self.assertFalse(result["total_partial"])
+
+    def test_unreadable_cache_is_partial_not_silent_zero(self) -> None:
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            safari = home / "Library" / "Caches" / "com.apple.Safari"
+            safari.mkdir(parents=True)
+            (safari / "Cache.db").write_bytes(b"s" * 4096)
+            safari.chmod(0)
+            try:
+                result = scan_browser_caches(home=home)
+            finally:
+                safari.chmod(0o755)
+        entry = next(e for e in result["browsers"] if e["browser"] == "Safari")
+        self.assertEqual(entry["allocated_bytes"], 0)
+        self.assertTrue(entry["partial"])
+        self.assertTrue(result["total_partial"])
+
     def test_scan_detects_firefox_cache2(self) -> None:
         with TemporaryDirectory() as tmp:
             home = Path(tmp)

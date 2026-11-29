@@ -832,6 +832,40 @@ def scan(
     )
 
 
+def _measure_dir(directory: Path) -> tuple[int, int, bool]:
+    """폴더 아래 전체를 할당 블록 기준으로 잰다. (바이트, 파일 수, 일부만 쟀는지).
+
+    심볼릭 링크는 따라가지 않고, 클라우드 컨테이너로는 내려가지 않는다.
+    열지 못한 폴더가 있으면 세 번째 값이 True — 실제 크기는 이보다 크다.
+    """
+    total = 0
+    files = 0
+    partial = False
+    stack = [directory]
+    while stack:
+        current = stack.pop()
+        if _is_cloud_container(current):
+            continue
+        try:
+            with os.scandir(current) as it:
+                entries = list(it)
+        except OSError:
+            partial = True
+            continue
+        for entry in entries:
+            try:
+                if entry.is_symlink():
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append(Path(entry.path))
+                    continue
+                total += _allocated_size(entry.stat(follow_symlinks=False))
+                files += 1
+            except OSError:
+                partial = True
+    return total, files, partial
+
+
 def build_space_tree(
     target_path: Path,
     *,
@@ -877,21 +911,46 @@ def build_space_tree(
         children_nodes: list[dict[str, object]] = []
         total_bytes = 0
         total_files = 0
+        partial = False
 
         try:
             entries = list(os.scandir(current))
         except (PermissionError, OSError):
             entries = []
+            partial = True
 
         for entry in entries:
             child_path = Path(entry.path)
             if entry.is_symlink():
                 continue
-            if depth < max_depth and entry.is_dir(follow_symlinks=False):
+            is_dir = entry.is_dir(follow_symlinks=False)
+            if is_dir and depth < max_depth:
                 child_tree = _node(child_path, depth + 1)
+            elif is_dir:
+                # 깊이 제한에 걸린 폴더도 안쪽 전체를 잰다. 예전에는 폴더 항목
+                # 자체(수십 바이트)만 더해서 깊은 곳의 용량이 지도에서 사라졌다.
+                # 안쪽 구성은 이 폴더를 눌러 들어가면 다시 그린다.
+                if _is_cloud_container(child_path):
+                    child_tree = _node(child_path, depth + 1)
+                else:
+                    size, count, sub_partial = _measure_dir(child_path)
+                    child_tree = {
+                        "name": child_path.name,
+                        "path": str(child_path),
+                        "kind": "dir",
+                        "allocated_bytes": size,
+                        "allocated_human": format_bytes(size),
+                        "file_count": count,
+                        "children": [],
+                        "partial": sub_partial,
+                    }
+            else:
+                child_tree = None
+            if child_tree is not None:
                 children_nodes.append(child_tree)
                 total_bytes += int(child_tree["allocated_bytes"])
                 total_files += int(child_tree["file_count"])
+                partial = partial or bool(child_tree.get("partial"))
             else:
                 try:
                     stat = entry.stat(follow_symlinks=False)
@@ -899,20 +958,20 @@ def build_space_tree(
                     b = blocks * 512 if blocks is not None else stat.st_size
                 except OSError:
                     b = 0
+                    partial = True
                 total_bytes += b
                 total_files += 1
-                if not entry.is_dir(follow_symlinks=False):
-                    children_nodes.append(
-                        {
-                            "name": child_path.name,
-                            "path": str(child_path),
-                            "kind": "file",
-                            "allocated_bytes": b,
-                            "allocated_human": format_bytes(b),
-                            "file_count": 1,
-                            "children": [],
-                        }
-                    )
+                children_nodes.append(
+                    {
+                        "name": child_path.name,
+                        "path": str(child_path),
+                        "kind": "file",
+                        "allocated_bytes": b,
+                        "allocated_human": format_bytes(b),
+                        "file_count": 1,
+                        "children": [],
+                    }
+                )
 
         children_nodes.sort(key=lambda item: int(item["allocated_bytes"]), reverse=True)
         top_children = children_nodes[:max_children]
@@ -940,6 +999,7 @@ def build_space_tree(
             "allocated_human": format_bytes(total_bytes),
             "file_count": total_files,
             "children": top_children,
+            "partial": partial,
         }
 
     return _node(resolved, depth=1)
@@ -984,8 +1044,11 @@ def find_large_files(
         raise FileNotFoundError(f"디렉토리가 아닙니다: {resolved}")
 
     results: list[dict[str, object]] = []
+    # 열지 못한 폴더 수. 그 안의 큰 파일은 목록에 없으니 화면이 알려야 한다.
+    unreadable = 0
 
     def _walk(directory: Path) -> None:
+        nonlocal unreadable
         # 클라우드 컨테이너는 오프라인 파일을 내려받으려다 멈추거나 타임아웃한다.
         # 일반 스캔과 같은 규칙으로 건너뛴다.
         if _is_cloud_container(directory):
@@ -993,6 +1056,7 @@ def find_large_files(
         try:
             entries = os.scandir(directory)
         except OSError:
+            unreadable += 1
             return
         with entries:
             while True:
@@ -1001,6 +1065,7 @@ def find_large_files(
                 try:
                     entry = next(entries, None)
                 except OSError:
+                    unreadable += 1
                     return
                 if entry is None:
                     break
@@ -1046,4 +1111,5 @@ def find_large_files(
         "total_found": len(results),
         "total_bytes": total_bytes,
         "total_human": format_bytes(total_bytes),
+        "unreadable_dirs": unreadable,
     }

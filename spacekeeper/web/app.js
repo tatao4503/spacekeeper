@@ -212,6 +212,13 @@ function exportLastScan() {
 }
 const TR = (ko) => (window.t ? window.t(ko) : ko);
 const isEn = () => Boolean(window.SKI18N && window.SKI18N.currentLang() === "en");
+/** 일부만 잰 크기는 "이상", 아예 못 쟀으면 "측정 못 함". 0을 '없음'처럼 보이지 않게. */
+function sizeLabel(human, bytes, partial) {
+  if (!partial) return human;
+  if (!Number(bytes)) return isEn() ? "Couldn't measure" : "측정 못 함";
+  return isEn() ? `${human} or more` : `${human} 이상`;
+}
+
 function countLine(n, bytes) {
   return isEn() ? `${n} items · ${fmtBytes(bytes)}` : `${n}개 항목 · ${fmtBytes(bytes)}`;
 }
@@ -890,6 +897,14 @@ function renderApps(data) {
     el.className = "card";
     const initial = escapeHtml(app.name.slice(0, 1).toUpperCase());
     const appBodyId = `app-body-${String(app.app_action_id).replace(/[^a-z0-9_-]/gi, "-")}`;
+    const appSize = sizeLabel(app.app_human, app.app_bytes, app.app_partial);
+    const leftoverSize = app.leftovers.length
+      ? sizeLabel(app.leftover_human, app.leftover_bytes, app.leftover_partial)
+      : app.leftover_human;
+    // 합계는 일부라도 못 잰 곳이 있으면 "이상". 앱 본체는 재었으니 "측정 못 함"은 아니다.
+    const totalSize = app.total_partial
+      ? (isEn() ? `${app.total_human} or more` : `${app.total_human} 이상`)
+      : app.total_human;
     const leftoverRows = app.leftovers.map((f) => `
       <div class="entry">
         <label class="entry-select">
@@ -898,15 +913,17 @@ function renderApps(data) {
             <span class="entry-reason">잔여 파일</span></span>
         </label>
         ${finderRevealButton(f.action_id, f.name || f.path)}
-        <span class="entry-size">${f.allocated_human}</span>
+        <span class="entry-size">${escapeHtml(sizeLabel(f.allocated_human, f.allocated_bytes, f.partial))}</span>
       </div>`).join("");
     el.innerHTML = `
       <button type="button" class="app-head" aria-expanded="false" aria-controls="${appBodyId}"
-        aria-label="${escapeHtml(app.name)} · 전체 ${app.total_human} · 관련 파일 ${app.leftovers.length}개">
+        aria-label="${escapeHtml(app.name)} · ${isEn() ? "total" : "전체"} ${escapeHtml(totalSize)} · ${isEn() ? `${app.leftovers.length} related files` : `관련 파일 ${app.leftovers.length}개`}">
         <span class="app-icon" aria-hidden="true">${initial}</span>
         <span><span class="app-name">${escapeHtml(app.name)}</span>
-          <span class="app-sub">앱 ${app.app_human} · 잔여 ${app.leftover_human} · ${app.leftovers.length}개 파일</span></span>
-        <span class="cat-size"><b>${app.total_human}</b><span class="cat-caret">›</span></span>
+          <span class="app-sub">${escapeHtml(isEn()
+            ? `App ${appSize} · leftovers ${leftoverSize} · ${app.leftovers.length} files`
+            : `앱 ${appSize} · 잔여 ${leftoverSize} · ${app.leftovers.length}개 파일`)}</span></span>
+        <span class="cat-size"><b>${escapeHtml(totalSize)}</b><span class="cat-caret">›</span></span>
       </button>
       <div class="cat-body" id="${appBodyId}">
         <div class="cat-selectall"><label class="chk"><input type="checkbox" class="app-all" data-app="${app.app_action_id}" /> 앱과 잔여 파일 모두 선택</label></div>
@@ -917,7 +934,7 @@ function renderApps(data) {
               <span class="entry-reason">응용 프로그램 본체</span></span>
           </label>
           ${finderRevealButton(app.app_action_id, app.name)}
-          <span class="entry-size">${app.app_human}</span>
+          <span class="entry-size">${escapeHtml(appSize)}</span>
         </div>
         ${leftoverRows}
       </div>`;
@@ -1311,20 +1328,27 @@ function startSystemMonitor() {
 /* ---------- Space Treemap Visualizer ---------- */
 let currentTreePath = "";
 
+// 홈 전체처럼 큰 폴더는 수십 초 걸린다. 그사이 다른 폴더를 누르면 늦게 끝난
+// 옛 요청이 새 화면을 덮어쓰지 않도록, 마지막 요청의 결과만 그린다.
+let spaceTreeRequest = 0;
+
 async function loadSpaceTree(targetPath) {
   const container = document.getElementById("tree-view-container");
   const bc = document.getElementById("tree-breadcrumb");
   if (!container || !bc) return;
-  container.innerHTML = `<div class="q-empty is-loading">폴더 구조와 용량 비중을 분석하는 중…</div>`;
+  const request = ++spaceTreeRequest;
+  container.innerHTML = `<div class="q-empty is-loading">폴더 구조와 용량 비중을 분석하는 중… 큰 폴더는 안쪽까지 모두 재느라 시간이 걸립니다.</div>`;
   bc.innerHTML = "";
   try {
     const url = targetPath ? `/api/space-tree?path=${encodeURIComponent(targetPath)}` : "/api/space-tree";
     const data = await api(url);
+    if (request !== spaceTreeRequest) return;
     currentTreePath = data.path;
     document.getElementById("tree-path-input").value = data.path;
     renderBreadcrumb(data.path);
     renderTreemap(data);
   } catch (e) {
+    if (request !== spaceTreeRequest) return;
     container.innerHTML = `<div class="q-empty">${escapeHtml(e.message)}</div>`;
   }
 }
@@ -1423,11 +1447,14 @@ function renderTreemap(treeNode) {
     block.style.setProperty("--tm-weight", String(Math.min(1, pct / 40)));
     const roomy = r.w > 64 && r.h > 40;
     const icon = child.kind === "dir" ? "📁" : child.kind === "other" ? "📦" : "📄";
-    block.title = `${child.name} · ${child.allocated_human} (${pct}%)`;
+    // 권한이 없어 일부만 잰 폴더는 실제로 더 크다. 숫자만 보여주지 않는다.
+    const orMore = child.partial ? (isEn() ? " or more" : " 이상") : "";
+    block.title = `${child.name} · ${child.allocated_human}${orMore} (${pct}%)`;
     if (roomy) {
       block.innerHTML =
         `<span class="tm-name">${icon} ${escapeHtml(child.name)}</span>` +
-        `<span class="tm-size">${escapeHtml(child.allocated_human)} · ${pct}%</span>`;
+        `<span class="tm-size">${escapeHtml(child.allocated_human)}` +
+        `${child.partial ? ` <span class="tm-partial">이상</span>` : ""} · ${pct}%</span>`;
     } else if (r.w > 26 && r.h > 16) {
       block.innerHTML = `<span class="tm-size tm-mini">${pct}%</span>`;
     }
@@ -1669,11 +1696,16 @@ function renderLargeFiles(data) {
   const summary = document.getElementById("lf-summary");
   if (!list) return;
   summary.textContent = `${data.count}개 파일 · 총 ${data.total_human} (최소 크기 ${data.min_human})`;
+  // 열지 못한 폴더 안의 큰 파일은 목록에 없다. "없다"로 읽히지 않게 알린다.
+  const unreadable = Number(data.unreadable_dirs || 0);
+  const unreadableNote = unreadable
+    ? `<div class="sd-partial-note">권한이 없어 폴더 ${unreadable}곳은 살펴보지 못했습니다. 그 안의 큰 파일은 이 목록에 없습니다.</div>`
+    : "";
   if (!data.files.length) {
-    list.innerHTML = `<div class="q-empty">${data.min_human} 이상의 대용량 파일을 찾지 못했습니다.</div>`;
+    list.innerHTML = `<div class="q-empty">${data.min_human} 이상의 대용량 파일을 찾지 못했습니다.</div>${unreadableNote}`;
     return;
   }
-  list.innerHTML = "";
+  list.innerHTML = unreadableNote;
   for (const f of data.files) {
     const el = document.createElement("div");
     el.className = "lf-item has-signals";
@@ -1849,7 +1881,12 @@ function renderBrowserCaches(data) {
   const summary = document.getElementById("bc-summary");
   if (!list) return;
   const allItems = [...(data.browsers || []), ...(data.mail || [])];
-  summary.textContent = `${allItems.length}개 항목 · 총 ${data.total_human || '0 B'} 정리 가능`;
+  const total = data.total_partial
+    ? (isEn() ? `${data.total_human || "0 B"} or more` : `${data.total_human || "0 B"} 이상`)
+    : (data.total_human || "0 B");
+  summary.textContent = isEn()
+    ? `${allItems.length} items · ${total} reclaimable`
+    : `${allItems.length}개 항목 · 총 ${total} 정리 가능`;
   if (!allItems.length) {
     list.innerHTML = `<div class="q-empty">정리할 브라우저 또는 메일 캐시가 없습니다.</div>`;
     return;
@@ -1858,14 +1895,14 @@ function renderBrowserCaches(data) {
   for (const item of allItems) {
     const el = document.createElement("div");
     el.className = "bc-item";
-    const icon = item.browser === "Safari" ? "🌐" : item.browser === "Google Chrome" ? "🌐" : item.browser === "Mail" ? "✉️" : "🌐";
+    const icon = item.browser === "Apple Mail" ? "✉️" : "🌐";
     el.innerHTML = `
       <span class="bc-icon" aria-hidden="true">${icon}</span>
       <span class="entry-main">
         <span class="entry-path" title="${escapeHtml(item.path)}">${escapeHtml(item.browser || item.category)} - ${escapeHtml(item.category)}</span>
         <span class="entry-reason">${escapeHtml(item.path)}</span>
       </span>
-      <span class="entry-size">${item.allocated_human}</span>`;
+      <span class="entry-size">${escapeHtml(sizeLabel(item.allocated_human, item.allocated_bytes, item.partial))}</span>`;
     list.appendChild(el);
   }
 }
@@ -2081,15 +2118,26 @@ async function loadPhotos() {
 
 function renderPhotos(data) {
   const list = document.getElementById("photos-list");
+  const en = isEn();
   const cappedNote = data.capped
-    ? ` · 상한 ${data.max_images.toLocaleString()}장까지만 검사`
+    ? (en ? ` · only the first ${data.max_images.toLocaleString()} checked`
+          : ` · 상한 ${data.max_images.toLocaleString()}장까지만 검사`)
     : "";
-  document.getElementById("photos-summary").textContent =
-    `${data.scanned_images.toLocaleString()}장 검사 · ${data.group_count}개 그룹 · `
-    + `${data.reclaimable_human} 정리 가능${cappedNote}`;
-  list.innerHTML = "";
+  document.getElementById("photos-summary").textContent = en
+    ? `${data.scanned_images.toLocaleString()} checked · ${data.group_count} groups · `
+      + `${data.reclaimable_human} reclaimable${cappedNote}`
+    : `${data.scanned_images.toLocaleString()}장 검사 · ${data.group_count}개 그룹 · `
+      + `${data.reclaimable_human} 정리 가능${cappedNote}`;
+  // 열지 못한 폴더의 사진은 검사하지 못했다. "비슷한 사진 없음"으로 읽히지 않게.
+  const unreadable = Number(data.unreadable_dirs || 0);
+  const unreadableNote = unreadable
+    ? `<div class="sd-partial-note">${en
+        ? `Couldn't look inside ${unreadable} folders without permission. Photos in them weren't checked.`
+        : `권한이 없어 폴더 ${unreadable}곳은 살펴보지 못했습니다. 그 안의 사진은 검사하지 않았습니다.`}</div>`
+    : "";
+  list.innerHTML = unreadableNote;
   if (!data.group_count) {
-    list.innerHTML = `<div class="q-empty">비슷한 사진을 찾지 못했습니다.</div>`;
+    list.innerHTML = `<div class="q-empty">비슷한 사진을 찾지 못했습니다.</div>${unreadableNote}`;
     updatePhotosSelection();
     return;
   }

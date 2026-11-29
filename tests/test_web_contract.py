@@ -116,3 +116,18 @@ console.log(JSON.stringify({ writes, translated: translated.nodeValue }));
             "if (value !== textNode.nodeValue) textNode.nodeValue = value;", ""))
         self.assertNotIn("el.setAttribute(attr, EN[key])", i18n)
         self.assertNotIn("el.setAttribute(attr, patterned)", i18n)
+
+
+class SpaceTreeRequestOrderTests(unittest.TestCase):
+    def test_only_the_latest_space_tree_request_renders(self) -> None:
+        # 홈 전체는 수십 초 걸린다. 늦게 끝난 옛 요청이 새 화면을 덮으면 안 된다.
+        body = APP_JS[APP_JS.index("async function loadSpaceTree"):]
+        body = body[: body.index("\n}\n")]
+        self.assertIn("const request = ++spaceTreeRequest;", body)
+        after_fetch = body[body.index("await api(url);"):]
+        self.assertLess(
+            after_fetch.index("if (request !== spaceTreeRequest) return;"),
+            after_fetch.index("renderTreemap(data);"),
+        )
+        catch_block = body[body.index("} catch (e) {"):]
+        self.assertIn("if (request !== spaceTreeRequest) return;", catch_block)

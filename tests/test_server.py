@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest import mock
 
+from spacekeeper import apps as apps_module
 from spacekeeper import engine, launchd_agent, scheduler, server
 
 
@@ -289,6 +290,21 @@ class ServerSafetyTests(unittest.TestCase):
         self.assertGreater(payload["quarantined_bytes"], 0)
         self.assertEqual(payload["disk_space_freed_bytes"], 0)
         self.assertFalse(self.target.exists())
+
+    def test_apps_payload_keeps_partial_measurement_flags(self) -> None:
+        app = apps_module.InstalledApp(
+            name="Demo", path="/Applications/Demo.app", bundle_id="com.demo",
+            app_bytes=100,
+            leftovers=[apps_module.LeftoverItem(path="/x/Containers/com.demo",
+                                                       allocated_bytes=0, partial=True)],
+        )
+        with mock.patch.object(server, "scan_apps", return_value=[app]):
+            payload = server._apps_payload()
+        item = payload["apps"][0]
+        self.assertFalse(item["app_partial"])
+        self.assertTrue(item["leftover_partial"])
+        self.assertTrue(item["total_partial"])
+        self.assertTrue(item["leftovers"][0]["partial"])
 
     def test_reclaim_check_counts_icloud_items_without_moving(self) -> None:
         with mock.patch.object(

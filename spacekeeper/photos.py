@@ -102,9 +102,16 @@ def _distance(left: int, right: int) -> int:
     return bin(left ^ right).count("1")
 
 
-def _iter_images(root: Path, min_bytes: int, limit: int) -> list[tuple[Path, int]]:
-    """이미지 파일을 모은다. 클라우드 폴더는 건너뛰고, 순회 오류는 무시한다."""
+def _iter_images(
+    root: Path, min_bytes: int, limit: int, stats: dict[str, int] | None = None
+) -> list[tuple[Path, int]]:
+    """이미지 파일을 모은다. 클라우드 폴더는 건너뛴다.
+
+    열지 못한 폴더 수는 stats["unreadable_dirs"]에 센다 — 그 안의 사진은 검사하지 못했다.
+    """
     found: list[tuple[Path, int]] = []
+    counts = stats if stats is not None else {}
+    counts.setdefault("unreadable_dirs", 0)
 
     def _walk(directory: Path) -> None:
         if len(found) >= limit or _is_cloud_container(directory):
@@ -112,12 +119,14 @@ def _iter_images(root: Path, min_bytes: int, limit: int) -> list[tuple[Path, int
         try:
             entries = os.scandir(directory)
         except OSError:
+            counts["unreadable_dirs"] += 1
             return
         with entries:
             while len(found) < limit:
                 try:
                     entry = next(entries, None)
                 except OSError:
+                    counts["unreadable_dirs"] += 1
                     return
                 if entry is None:
                     break
@@ -160,7 +169,8 @@ def find_similar_photos(
     if not resolved.is_dir():
         raise FileNotFoundError(f"디렉토리가 아닙니다: {resolved}")
 
-    images = _iter_images(resolved, min_bytes, max_images)
+    walk_stats: dict[str, int] = {}
+    images = _iter_images(resolved, min_bytes, max_images, walk_stats)
     capped = len(images) >= max_images
     hashed: list[tuple[Path, int, int]] = []
     for path, size in images:
@@ -212,6 +222,7 @@ def find_similar_photos(
         "scanned_images": len(hashed),
         "capped": capped,
         "max_images": max_images,
+        "unreadable_dirs": walk_stats["unreadable_dirs"],
         "group_count": len(groups),
         "reclaimable_bytes": total,
         "reclaimable_human": format_bytes(total),
