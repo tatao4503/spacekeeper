@@ -215,5 +215,24 @@ class DesktopBundleContractTests(unittest.TestCase):
         self.assertIn("desktop/icon-src/app-icon.svg", build)
         self.assertIn("tray-template.png", build)
 
+    def test_first_launch_instructions_match_current_macos(self) -> None:
+        """공증 전 앱의 첫 실행 안내는 실제 macOS 화면의 이름을 써야 한다.
+
+        macOS 15부터 Control-클릭 → 열기로는 열리지 않는다. 2026-11에 macOS 27에서 확인한
+        경로는 경고창 '완료' → 시스템 설정 → 개인정보 보호 및 보안 → 보안 → '그래도 열기'.
+        """
+        korean = ["README.ko.md", "USER_GUIDE.html", "docs/TESTING_ON_ANOTHER_MAC.md",
+                  "docs/SHARING.md", "docs/NOTARIZATION.md", "scripts/dmg/render-background.swift"]
+        for name in korean:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("그래도 열기", text, name)
+            self.assertNotIn("확인 없이 열기", text, name)  # 옛 버튼 이름
+        self.assertIn("Open Anyway", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("Open Anyway", (ROOT / "scripts/dmg/render-background.swift").read_text(encoding="utf-8"))
+
+    def test_dmg_background_and_guide_pdf_can_be_rebuilt(self) -> None:
+        self.assertIn("background.tiff", (ROOT / "scripts/dmg/build.sh").read_text(encoding="utf-8"))
+        self.assertIn("USER_GUIDE.html", (ROOT / "scripts/guide/build-pdf.sh").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -50,9 +50,11 @@ Spacekeeper 서버를 앱에 포함합니다. 최종 사용자는 Python이나 �
 [최신 릴리스](https://github.com/tatao4503/spacekeeper/releases/latest)에서 DMG를 받을 수 있습니다.
 **Apple Silicon(arm64) 전용**이며 앱과 독립 실행 런타임을 함께 포함합니다.
 
-공증(notarization)을 받지 않은 ad-hoc 서명본이라, 처음 실행할 때 macOS가 차단하면
-Finder에서 앱을 Control-클릭해 **열기**를 선택하거나 **시스템 설정 → 개인정보 보호 및
-보안 → 확인 없이 열기**를 사용합니다. 공증 절차는 [docs/NOTARIZATION.md](docs/NOTARIZATION.md)에
+공증(notarization)을 받지 않은 ad-hoc 서명본이라, 처음 실행하면 macOS가 한 번 막습니다.
+경고창에는 **완료**와 **휴지통으로 이동**만 있으니 **완료**를 누른 뒤, **시스템 설정 →
+개인정보 보호 및 보안**에서 맨 아래 **보안** 항목의 **그래도 열기**를 누릅니다. 한 번만 하면
+됩니다. (macOS 14 이하에서는 앱을 Control-클릭 → **열기**로 엽니다.) 그림과 함께 보려면
+[사용설명서](USER_GUIDE.html)의 「설치와 첫 실행」을 참고하세요. 공증 절차는 [docs/NOTARIZATION.md](docs/NOTARIZATION.md)에
 정리돼 있습니다.
 
 릴리스를 올릴 때는 DMG와 함께 SHA-256을 같이 올립니다.
@@ -161,7 +163,8 @@ python3 -m unittest discover -s tests -v
 개인 도구를 공개한 것이라, 그 티가 나는 부분을 숨기지 않고 적어둡니다.
 
 - **Apple Silicon 전용**, macOS 12 이상. Intel 빌드는 없습니다.
-- **공증 안 됨.** 처음 실행할 때 Control-클릭 → 열기가 필요합니다. 해결 방법은
+- **공증 안 됨.** 처음 실행할 때 시스템 설정 → 개인정보 보호 및 보안 → **그래도 열기**가
+  필요합니다(macOS 15부터는 Control-클릭 → 열기로 열리지 않습니다). 해결 방법은
   [docs/NOTARIZATION.md](docs/NOTARIZATION.md)에 있습니다. 코드가 아니라 Apple Developer
   계정이 필요한 일입니다.
 - **한 대의 Mac에서만 테스트됨.** 다른 기기나 macOS 버전에서 돌려본 사람이 아직 없습니다.

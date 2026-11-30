@@ -152,8 +152,11 @@ The app lives in the menu bar; closing the window keeps it running, and "Quit"
 from the tray stops the bundled server too.
 
 > **Unsigned builds.** Releases are ad-hoc signed, not notarized with an Apple
-> Developer ID. macOS will warn on first launch — right-click the app and choose
-> **Open**, or build it yourself with the commands above.
+> Developer ID, so macOS blocks the first launch. The dialog only offers **Done**
+> and **Move to Trash** — click **Done**, then open **System Settings → Privacy &
+> Security**, scroll down to **Security** and click **Open Anyway**. You only do
+> this once. (On macOS 14 and earlier, Control-click the app and choose **Open**
+> instead.) Or build it yourself with the commands above.
 
 ## Full Disk Access
 
@@ -186,8 +189,9 @@ This is a personal tool released in the open, and it is honest about where that
 shows:
 
 - **Apple Silicon only**, macOS 12+. There is no Intel build.
-- **Not notarized.** The first launch needs right-click → Open. The path to
-  fixing that is written up in [docs/NOTARIZATION.md](docs/NOTARIZATION.md);
+- **Not notarized.** The first launch needs System Settings → Privacy &
+  Security → **Open Anyway** (macOS 15 and later no longer accept right-click →
+  Open). The path to fixing that is written up in [docs/NOTARIZATION.md](docs/NOTARIZATION.md);
   it needs an Apple Developer account, not more code.
 - **Tested on one Mac.** Nobody has run this on hardware or a macOS version
   other than the one it was built on. If you can spare 30 minutes,

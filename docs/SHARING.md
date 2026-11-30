@@ -10,7 +10,7 @@
 > 혹시 30분만 봐줄 수 있어?
 >
 > 받는 곳: https://github.com/tatao4503/spacekeeper/releases/latest
-> (`.dmg` 받아서 응용프로그램에 넣고, **처음엔 우클릭 → 열기**. 그냥 더블클릭하면 안 열려)
+> (`.dmg` 받아서 응용프로그램에 넣고 열면 처음 한 번은 막혀. **완료** 누르고 **시스템 설정 → 개인정보 보호 및 보안 → 맨 아래 '그래도 열기'** 하면 돼)
 >
 > 뭘 봐주면 되는지: https://github.com/tatao4503/spacekeeper/blob/main/docs/TESTING_ON_ANOTHER_MAC.md
 >
@@ -42,7 +42,7 @@
 >
 > 파이썬 표준 라이브러리 + Tauri. 테스트 159개.
 >
-> 한계도 적어둡니다: **Apple Silicon 전용**, **공증 안 됨**(첫 실행 우클릭→열기), **제 맥 한 대에서만 검증**.
+> 한계도 적어둡니다: **Apple Silicon 전용**, **공증 안 됨**(첫 실행은 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기), **제 맥 한 대에서만 검증**.
 > 마지막 항목 때문에 다른 환경 결과가 제일 반갑습니다.
 >
 > https://github.com/tatao4503/spacekeeper
@@ -73,7 +73,7 @@
 > Python stdlib + Tauri, 159 tests.
 >
 > Known limits, stated plainly: **Apple Silicon only**, **not notarized** (first
-> launch needs right-click → Open), and **tested on exactly one Mac** — that last
+> launch needs System Settings → Privacy & Security → Open Anyway), and **tested on exactly one Mac** — that last
 > one is why reports from other machines would be the most useful thing anyone
 > could send.
 >
