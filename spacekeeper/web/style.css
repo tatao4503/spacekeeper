@@ -2132,3 +2132,106 @@ input[type="checkbox"] { width: 15px; height: 15px; }
 .nav-item[data-view="history"]      { --ico: #8e8e93; }
 .nav-item[data-view="schedule"]     { --ico: #ff3b30; }
 .nav-item[data-view="diagnostics"]  { --ico: #30b0c7; }
+
+/* ============================================================
+   더 둥글게 (2026-11-30) — 최신 macOS 모양에 맞춤
+   실제 Mac의 시스템 설정을 보니 줄·버튼·창 모서리가 위의 층(모서리 8~12)보다
+   훨씬 둥글다. 떠 있는 사이드바, 알약 모양 버튼, 큰 모서리로 맞춘다.
+   ============================================================ */
+:root {
+  --radius: 18px;
+  --radius-sm: 12px;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --glass: rgba(255, 255, 255, 0.055); --glass-edge: rgba(255, 255, 255, 0.1); }
+}
+
+/* 사이드바: 창 가장자리에서 떨어져 떠 있는 유리판 */
+.sidebar {
+  margin: 8px 0 8px 8px; height: calc(100vh - 16px); top: 8px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px);
+}
+html[data-shell="desktop"] .sidebar { padding-top: 48px; }
+.nav-item { border-radius: 10px; min-height: 32px; padding: 6px 9px; }
+.nav-ico { border-radius: 6px; }
+.safety-card { border-radius: 14px; }
+.lang-switch { border-radius: 999px; padding: 2px; }
+.lang-btn { border-radius: 999px; }
+
+/* 버튼·고르기·검색: 알약 모양 */
+.btn, .btn.small, .btn.big { border-radius: 999px; }
+.btn { padding: 6px 16px; min-height: 32px; }
+.btn.small { padding: 3px 12px; min-height: 26px; }
+.btn.big { padding: 9px 22px; min-height: 38px; }
+select, .tool-select, #preset, .lf-min-select, #lf-min-mb, #decide-min-mb,
+input[type="search"].tool-input {
+  border-radius: 999px; min-height: 32px; padding-left: 14px;
+}
+.tool-input, #path-input, .exclude-input { border-radius: 10px; min-height: 32px; }
+.fav-add-btn { border-radius: 999px; }
+.option-card { border-radius: 12px; min-height: 32px; }
+.tool-more { padding: 6px 10px; }
+
+/* 면과 목록 */
+.card, .hero, .scan-shell, .diagnostics-overview, .scan-progress-card,
+.diagnostics-help, .diag-card, .schedule-card, .q-overview, .tm-rank, .treemap-canvas,
+.clean-card, .sd-total, .q-empty, .category-list { border-radius: var(--radius); }
+.q-item { padding: 11px 16px; }
+.cat-head { min-height: 56px; padding: 10px 18px; }
+.entry, .cat-body .entry { padding: 9px 18px; }
+.app-head, .lf-head { min-height: 50px; padding: 9px 16px; }
+.sd-head { padding: 11px 18px; }
+.cat-icon { border-radius: 8px; }
+.app-icon { border-radius: 9px; }
+.q-icon { border-radius: 8px; }
+.q-steps li { border-radius: 14px; }
+.advanced-row, .actions-bar, .dup-share-note { border-radius: 14px; }
+.tm-block { border-radius: 8px; }
+.tm-sub { border-radius: 5px; }
+.tm-row { border-radius: 10px; }
+.tree-breadcrumb { border-radius: 999px; }
+.tree-bc-item { border-radius: 999px; }
+.tm-tip { border-radius: 12px; }
+.toast { border-radius: 16px; }
+.tool-menu-pop { border-radius: 14px; padding: 6px; }
+.tool-menu-item { border-radius: 8px; padding: 6px 10px; }
+
+/* 확인 창 · 첫 실행 안내: 빛나는 공과 그라디언트를 걷어내고 같은 면으로 */
+.modal-content, .confirm-card, .ob-card {
+  border-radius: 26px; background: var(--panel); border: 1px solid var(--line);
+  box-shadow: var(--shadow-lift);
+}
+.modal::backdrop { background: rgba(0, 0, 0, 0.28); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.onboarding { background: rgba(0, 0, 0, 0.28); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.confirm-title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.confirm-body { font-size: 13px; line-height: 1.55; }
+.confirm-count { border-radius: 999px; }
+.ob-card { padding: 34px 34px 24px; }
+.ob-card::before, .ob-card::after { display: none; }
+.ob-visual { margin-bottom: 18px; }
+.ob-orb {
+  width: 64px; height: 64px; border-radius: 17px; box-shadow: none; animation: none;
+  background: linear-gradient(145deg, #74b1ff, #007aff 62%, #2564d9) center / cover;
+  position: relative;
+}
+.ob-orb::before, .ob-orb::after {
+  content: ""; position: absolute; border: 1.6px solid rgba(255, 255, 255, 0.8); border-radius: 50%;
+  background: none; box-shadow: none; animation: none; opacity: 1; filter: none; transform: none;
+}
+.ob-orb::before { inset: 15px 8.5px; }
+.ob-orb::after { inset: 8.5px 17px; }
+.ob-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--accent); text-transform: none; }
+.ob-card h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.ob-card p { font-size: 13px; line-height: 1.6; }
+/* 사이드바가 기본 창 높이(820)에 스크롤 없이 들어오게 */
+.sidebar { gap: 14px; padding-bottom: 10px; }
+html[data-shell="desktop"] .sidebar { padding-top: 44px; }
+.nav-item { min-height: 30px; padding: 5px 9px; }
+.nav-group + .nav-group { margin-top: 10px; }
+.nav-group-label { padding-bottom: 3px; }
+.safety-card { padding: 9px 10px; }
