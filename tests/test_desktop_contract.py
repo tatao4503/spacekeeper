@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -188,6 +189,31 @@ class DesktopBundleContractTests(unittest.TestCase):
     def test_dmg_has_a_background_that_shows_what_to_do(self) -> None:
         self.assertIn('--background "$DESKTOP_DIR/dmg-assets/background.tiff"', FINALIZE_RELEASE)
         self.assertTrue((DESKTOP / "dmg-assets" / "background.tiff").is_file())
+
+    def test_in_app_marks_draw_the_same_blocks_as_the_app_icon(self) -> None:
+        """사이드바·온보딩·시작 화면의 마크는 앱 아이콘 원본의 블록 그림을 그대로 써야 한다.
+
+        아이콘을 바꾸면 desktop/icon-src/app-icon.svg를 고치고 scripts/icons/build.sh를 돌린 뒤,
+        이 테스트가 알려주는 주소(data: URI)를 세 곳에 다시 넣는다.
+        """
+        svg = (DESKTOP / "icon-src" / "app-icon.svg").read_text(encoding="utf-8")
+        match = re.search(r'<g transform="translate\(-16 -14\)">.*</g>(?=\s*</svg>)', svg, re.S)
+        self.assertIsNotNone(match, "앱 아이콘 원본에서 블록 그림 묶음을 찾지 못했습니다")
+        glyph = re.sub(r">\s+<", "><", match.group(0).strip()).replace('"', "'")
+        doc = f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 824 824'>{glyph}</svg>"
+        uri = "data:image/svg+xml," + (
+            doc.replace("%", "%25").replace("#", "%23").replace("<", "%3C").replace(">", "%3E")
+        )
+        style = (ROOT / "spacekeeper" / "web" / "style.css").read_text(encoding="utf-8")
+        loading = (DESKTOP / "dist" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(style.count(uri), 2, f"사이드바(.brand-mark)와 온보딩(.ob-orb)에 넣을 주소:\n{uri}")
+        self.assertEqual(loading.count(uri), 1, f"시작 화면(.mark)에 넣을 주소:\n{uri}")
+
+    def test_icon_sources_and_build_script_exist(self) -> None:
+        self.assertTrue((DESKTOP / "icon-src" / "tray.svg").is_file())
+        build = (ROOT / "scripts" / "icons" / "build.sh").read_text(encoding="utf-8")
+        self.assertIn("desktop/icon-src/app-icon.svg", build)
+        self.assertIn("tray-template.png", build)
 
 if __name__ == "__main__":
     unittest.main()

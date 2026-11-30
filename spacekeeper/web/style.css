@@ -80,19 +80,14 @@ body {
   height: 100vh;
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 9px; }
+/* 앱 마크 — 앱 아이콘(desktop/icon-src/app-icon.svg)의 블록 그림을 그대로 쓴다 */
 .brand-mark {
-  position: relative;
-  width: 30px; height: 30px; border-radius: 9px;
-  background: linear-gradient(145deg, #74b1ff, var(--accent) 62%, #2564d9);
-  box-shadow: 0 6px 16px rgba(52, 127, 242, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.38);
-  flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 824 824'%3E%3Cg transform='translate(-16 -14)'%3E%3Crect x='262' y='262' width='270' height='500' rx='54' fill='%23fff'/%3E%3Crect x='574' y='262' width='188' height='270' rx='50' fill='%23fff' fill-opacity='0.8'/%3E%3Cg transform='translate(34 30) rotate(11 668 668)'%3E%3Crect x='574' y='574' width='188' height='188' rx='50' fill='%23fff' fill-opacity='0.92'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    linear-gradient(160deg, #4aa8ff, #0a63e6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
-.brand-mark::before, .brand-mark::after, .brand-mark span {
-  content: ""; position: absolute; border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 50%;
-}
-.brand-mark::before { inset: 7px 4px; }
-.brand-mark::after { inset: 4px 8px; }
-.brand-mark span { inset: 12px 4px; height: 5px; }
 .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-name { font-weight: 680; font-size: 16px; letter-spacing: -0.025em; }
 .brand-tagline { color: var(--faint); font-size: 10.5px; margin-top: 4px; letter-spacing: -0.01em; }
@@ -2216,15 +2211,10 @@ input[type="search"].tool-input {
 .ob-visual { margin-bottom: 18px; }
 .ob-orb {
   width: 64px; height: 64px; border-radius: 17px; box-shadow: none; animation: none;
-  background: linear-gradient(145deg, #74b1ff, #007aff 62%, #2564d9) center / cover;
-  position: relative;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 824 824'%3E%3Cg transform='translate(-16 -14)'%3E%3Crect x='262' y='262' width='270' height='500' rx='54' fill='%23fff'/%3E%3Crect x='574' y='262' width='188' height='270' rx='50' fill='%23fff' fill-opacity='0.8'/%3E%3Cg transform='translate(34 30) rotate(11 668 668)'%3E%3Crect x='574' y='574' width='188' height='188' rx='50' fill='%23fff' fill-opacity='0.92'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    linear-gradient(160deg, #4aa8ff, #0a63e6);
 }
-.ob-orb::before, .ob-orb::after {
-  content: ""; position: absolute; border: 1.6px solid rgba(255, 255, 255, 0.8); border-radius: 50%;
-  background: none; box-shadow: none; animation: none; opacity: 1; filter: none; transform: none;
-}
-.ob-orb::before { inset: 15px 8.5px; }
-.ob-orb::after { inset: 8.5px 17px; }
 .ob-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--accent); text-transform: none; }
 .ob-card h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .ob-card p { font-size: 13px; line-height: 1.6; }

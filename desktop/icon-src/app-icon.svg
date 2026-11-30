@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Spacekeeper 앱 아이콘. 디스크 지도의 블록 셋 가운데 한 조각만 격자에서 빠져 있다:
+       지우지 않고 빼 둔다. 그림자는 scripts/icons/build.sh가 렌더할 때 넣는다. -->
+  <defs>
+    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#4aa8ff"/><stop offset="1" stop-color="#0a63e6"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
+  <g transform="translate(-16 -14)">
+    <rect x="262" y="262" width="270" height="500" rx="54" fill="#fff"/>
+    <rect x="574" y="262" width="188" height="270" rx="50" fill="#fff" fill-opacity="0.8"/>
+    <g transform="translate(34 30) rotate(11 668 668)">
+      <rect x="574" y="574" width="188" height="188" rx="50" fill="#fff" fill-opacity="0.92"/>
+    </g>
+  </g>
+</svg>
