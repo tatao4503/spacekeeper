@@ -62,10 +62,10 @@ done
   --volicon "$DMG_DIR/icon.icns" \
   --background "$DESKTOP_DIR/dmg-assets/background.tiff" \
   --filesystem APFS \
-  --window-size 660 400 \
+  --window-size 660 440 \
   --icon-size 128 \
-  --icon "$APP_NAME" 170 190 \
-  --app-drop-link 490 190 \
+  --icon "$APP_NAME" 170 150 \
+  --app-drop-link 490 150 \
   --no-internet-enable \
   "$DMG_PATH" \
   "$STAGING_DIR"

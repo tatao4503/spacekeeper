@@ -190,6 +190,20 @@ class DesktopBundleContractTests(unittest.TestCase):
         self.assertIn('--background "$DESKTOP_DIR/dmg-assets/background.tiff"', FINALIZE_RELEASE)
         self.assertTrue((DESKTOP / "dmg-assets" / "background.tiff").is_file())
 
+    def test_dmg_window_and_background_agree_on_layout(self) -> None:
+        """배경 그림과 DMG 창 설정이 같은 크기·같은 아이콘 높이를 써야 화살표와 글자가 맞는다.
+
+        Finder 창 아래 막대에 안내 문구가 가려진 적이 있어(2026-11), 글자는 위에서 360pt 안에 둔다.
+        """
+        render = (ROOT / "scripts" / "dmg" / "render-background.swift").read_text(encoding="utf-8")
+        self.assertIn("--window-size 660 440", FINALIZE_RELEASE)
+        self.assertIn("let W = 660, H = 440", render)
+        self.assertIn('--icon "$APP_NAME" 170 150', FINALIZE_RELEASE)
+        self.assertIn("--app-drop-link 490 150", FINALIZE_RELEASE)
+        self.assertIn("y: y(150) - 1.7", render)
+        tops = [float(v) for v in re.findall(r"top: ([0-9.]+), size", render)]
+        self.assertTrue(tops and max(tops) + 20 <= 360, tops)
+
     def test_in_app_marks_draw_the_same_blocks_as_the_app_icon(self) -> None:
         """사이드바·온보딩·시작 화면의 마크는 앱 아이콘 원본의 블록 그림을 그대로 써야 한다.
 
