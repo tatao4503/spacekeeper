@@ -25,6 +25,179 @@ class WebContractTests(unittest.TestCase):
         self.assertNotIn("reclaimIds(", section)
         self.assertNotIn("/api/reclaim", section)
 
+    def test_quick_quarantine_only_submits_low_risk_scan_entries(self) -> None:
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node가 없어 app.js를 실행할 수 없습니다.")
+        script = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const run = new Function("document", "window", "assert", fs.readFileSync(process.argv[1], "utf8") + `
+return async () => {
+  const large = { action_id: "movie", risk: "high", allocated_bytes: 900 };
+  const download = { action_id: "download", risk: "medium", allocated_bytes: 400 };
+  const cache = { action_id: "cache", risk: "low", allocated_bytes: 42 };
+  lastScan = { entries: [large, download, cache] };
+  selDash.add(large.action_id);
+  selDash.add(download.action_id);
+  const confirmations = [];
+  const requests = [];
+  let confirmed = false;
+  let refreshes = 0;
+  confirmDialog = async ({ title, count }) => {
+    confirmations.push({ title, count });
+    return confirmed;
+  };
+  icloudNotice = async () => "";
+  toast = () => {};
+  renderFilteredResults = () => {};
+  api = async (path, options) => {
+    assert.equal(path, "/api/reclaim");
+    requests.push(JSON.parse(options.body));
+    return { moved_count: 1, quarantined_bytes: 42, skipped_count: 0 };
+  };
+  runScan = async () => { refreshes += 1; };
+
+  await smartClean();
+  assert.deepEqual(confirmations.pop(), { title: "낮은 위험 항목을 격리할까요?", count: "1개 항목 · 42 B" });
+  assert.deepEqual(requests, []);
+  assert.deepEqual([...selDash], ["movie", "download"]);
+  assert.equal(refreshes, 0);
+
+  confirmed = true;
+  await smartClean();
+  assert.deepEqual(requests.pop(), { action_ids: ["cache"], confirmed: true });
+  assert.deepEqual([...selDash], ["movie", "download"]);
+  assert.equal(refreshes, 1);
+
+  confirmations.length = 0;
+  lastScan = { entries: [large] };
+  await smartClean();
+  assert.deepEqual(requests, []);
+  assert.deepEqual(confirmations, []);
+  assert.equal(refreshes, 1);
+};
+`);
+const document = { querySelector() {}, addEventListener() {}, getElementById() { return { scrollIntoView() {} }; } };
+const window = { addEventListener() {}, matchMedia() { return { matches: true }; } };
+run(document, window, assert)().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+        result = subprocess.run(
+            [node, "-e", script, str(ROOT / "spacekeeper" / "web" / "app.js")],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_dashboard_explains_only_reported_scan_permission_limits(self) -> None:
+        import shutil
+        import subprocess
+
+        self.assertIn('<section id="view-dashboard" class="view active">', INDEX_HTML)
+        self.assertNotIn('id="onboarding"', INDEX_HTML)
+        self.assertRegex(INDEX_HTML, r'<[^>]*\bid="scan-permission-note"[^>]*\bhidden\b')
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node가 없어 app.js를 실행할 수 없습니다.")
+        script = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+class Element {
+  value = "";
+  style = {};
+  classList = { add() {}, remove() {}, toggle() {} };
+  listeners = {};
+  addEventListener(event, callback) { this.listeners[event] = callback; }
+  click() { return this.listeners.click({ currentTarget: this }); }
+  querySelector() {}
+  removeAttribute() {}
+}
+const ids = fs.readFileSync(process.argv[2], "utf8").matchAll(/\bid="([^"]+)"/g);
+const elements = new Map(Array.from(ids, ([, id]) => [id, new Element()]));
+const listeners = {};
+const document = {
+  documentElement: { dataset: {} },
+  getElementById(id) { return elements.get(id); },
+  addEventListener(event, callback) { listeners[event] = callback; },
+  querySelector() {},
+  querySelectorAll() { return []; },
+};
+const window = { addEventListener() {}, matchMedia() { return { matches: true }; } };
+const load = new Function("document", "window", "location", "HTMLElement", "assert",
+  fs.readFileSync(process.argv[1], "utf8") + `
+return async (ready) => {
+  startSystemMonitor = () => {};
+  loadFavorites = () => {};
+  wireToolMenu = () => {};
+  renderFilteredResults = () => {};
+  renderDuplicates = () => {};
+  const get = (id) => document.getElementById(id);
+  const result = {
+    roots: ["/Users/demo"],
+    disk: { total: 100, used: 10, free: 90 }, review_bytes: 0,
+    by_risk: { low: 0, medium: 0, high: 0 },
+    entries: [], duplicates: [], scanned_files: 3, duration: 0.1,
+    skipped: { permission_denied: 2, excluded_paths: 1, cloud_dirs: 1 },
+  };
+  let nextPath = "~";
+  let completion = { status: "completed", result };
+  const settingsRequests = [];
+  api = async (path, options) => {
+    if (path === "/api/scan/start") {
+      assert.deepEqual(JSON.parse(options.body).paths, [nextPath]);
+      return { job_id: "scan", status: "running" };
+    }
+    if (path === "/api/scan/status?job_id=scan") return completion;
+    assert.equal(path, "/api/open-system-settings");
+    settingsRequests.push(options.method);
+    return { opened: true };
+  };
+  toast = () => {};
+  get("preset").value = "home";
+  ready();
+
+  await get("scan-btn-2").click();
+  assert.equal(get("scan-result-path").textContent, "/Users/demo");
+  assert.equal(get("scan-permission-note").hidden, false);
+  assert.match(get("scan-permission-status").textContent, /2/);
+  assert.equal(get("hero-eyebrow").textContent, "확인한 범위에 정리 후보 없음");
+  assert.equal(get("hero-clean").textContent, "접근할 수 있는 범위에서 정리할 만한 파일을 찾지 못했습니다.");
+  assert.deepEqual(settingsRequests, []);
+  await get("scan-open-settings").click();
+  assert.deepEqual(settingsRequests, ["POST"]);
+
+  get("preset").value = "downloads";
+  nextPath = "~/Downloads";
+  completion = { status: "failed", error: "분석할 경로가 없습니다." };
+  await get("scan-btn").click();
+  assert.equal(get("scan-failure").hidden, false);
+  assert.equal(get("scan-failure-detail").textContent, "분석할 경로가 없습니다.");
+  assert.equal(get("scan-previous-result").hidden, false);
+  assert.equal(get("results").hidden, false);
+  assert.equal(get("scan-result-path").textContent, "/Users/demo");
+
+  result.roots = ["/Users/demo/Downloads"];
+  result.skipped.permission_denied = 0;
+  completion = { status: "completed", result };
+  await get("scan-retry").click();
+  assert.equal(get("scan-failure").hidden, true);
+  assert.equal(get("scan-result-path").textContent, "/Users/demo/Downloads");
+  assert.equal(get("scan-permission-note").hidden, true);
+  assert.equal(get("hero-eyebrow").textContent, "정리 후보 없음");
+};
+`);
+load(document, window, { hash: "" }, Element, assert)(listeners.DOMContentLoaded)
+  .catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+        web = ROOT / "spacekeeper" / "web"
+        result = subprocess.run(
+            [node, "-e", script, str(web / "app.js"), str(web / "index.html")],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_duplicate_cleanup_is_opt_in_and_preserves_default_copy(self) -> None:
         section = APP_JS.split("function renderDuplicates()", 1)[1].split(
             "function updateDupSelection()", 1
@@ -109,6 +282,43 @@ console.log(JSON.stringify({ writes, translated: translated.nodeValue }));
         result = __import__("json").loads(out.stdout)
         self.assertEqual(result["writes"], 0)
         self.assertEqual(result["translated"], "Cancel")
+
+    def test_english_covers_joined_reasons_and_excluded_paths(self) -> None:
+        """영어 화면에 한국어가 남던 두 곳: 이어 붙은 이유 문장과 「제외 경로 N건」."""
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node가 없어 i18n.js를 실행할 수 없습니다.")
+        script = r"""
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[1], "utf8");
+const make = new Function("window","localStorage","navigator","document","Node","NodeFilter","MutationObserver",
+  src + "; return { translateText };");
+const api = make({}, { getItem: () => "en" }, { language: "en" },
+  { addEventListener() {} }, { TEXT_NODE: 3, ELEMENT_NODE: 1 }, {}, function () {});
+const say = (value) => { const node = { nodeType: 3, nodeValue: value }; api.translateText(node); return node.nodeValue; };
+console.log(JSON.stringify([
+  say("제외 경로 1건"),
+  say("제외 경로 12건"),
+  say("큰 파일 기준을 넘었습니다 (943718400 bytes). 다운로드 폴더에서 634일 동안 수정되지 않았습니다."),
+  say("큰 파일 기준을 넘었습니다 (1 bytes). 사전에 없는 문장입니다."),
+  say("전체 13개 중 4개 표시"),
+]));
+"""
+        out = subprocess.run(
+            [node, "-e", script, str(ROOT / "spacekeeper" / "web" / "i18n.js")],
+            capture_output=True, text=True, timeout=30, check=True,
+        )
+        self.assertEqual(__import__("json").loads(out.stdout), [
+            "1 excluded path",
+            "12 excluded paths",
+            "Exceeds the large-file threshold (943718400 bytes). "
+            "Not modified in the Downloads folder for 634 days.",
+            "큰 파일 기준을 넘었습니다 (1 bytes). 사전에 없는 문장입니다.",
+            "4 of 13",
+        ])
 
     def test_attribute_and_text_writes_go_through_change_checks(self) -> None:
         i18n = (ROOT / "spacekeeper" / "web" / "i18n.js").read_text(encoding="utf-8")

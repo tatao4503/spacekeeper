@@ -6,7 +6,7 @@ Most cleaners ask you to trust a number and press a big button. Spacekeeper does
 the opposite: it explains why every item is a candidate, moves only what you
 picked into a quarantine folder, and lets you put it all back.
 
-[한국어 문서](README.ko.md) · [사용설명서 (USER_GUIDE)](USER_GUIDE.html)
+[Download the latest DMG](https://github.com/tatao4503/spacekeeper/releases/latest) · [한국어 문서](README.ko.md) · [사용설명서 (USER_GUIDE)](USER_GUIDE.html)
 
 ![Overview after scanning a home folder: 5.5 GB of candidates, split by risk](docs/screenshots/en/dashboard.png)
 
@@ -17,10 +17,11 @@ The System Data numbers are from a real Mac.*
 
 ## Why another cleaner
 
-**Nothing is destroyed.** "Cleaning" moves files to `~/.spacekeeper/quarantine/`
-and records where they came from. Restore is one click. Emptying goes to the
-macOS Trash, so even that step is reversible. The app explains this on first
-launch, before it scans anything.
+**Quarantine is reversible.** Spacekeeper moves confirmed items to
+`~/.spacekeeper/quarantine/` and records their original paths so you can restore
+them. **Quarantine low-risk items** only includes low-risk candidates from the
+current scan, even if you've manually selected other items. For quarantined
+files, disk space is freed when you empty the macOS Trash in Finder.
 
 <img src="docs/screenshots/en/quarantine.png" alt="Quarantine: each item shows where it came from, with Restore and Show in Finder" width="720">
 
@@ -151,8 +152,8 @@ npm run build        # -> src-tauri/target/release/bundle/{macos,dmg}
 The app lives in the menu bar; closing the window keeps it running, and "Quit"
 from the tray stops the bundled server too.
 
-> **Unsigned builds.** Releases are ad-hoc signed, not notarized with an Apple
-> Developer ID, so macOS blocks the first launch. The dialog only offers **Done**
+> **Ad-hoc signing.** Releases are ad-hoc signed and have no Apple notarization,
+> so macOS may block the first launch. The dialog only offers **Done**
 > and **Move to Trash** — click **Done**, then open **System Settings → Privacy &
 > Security**, scroll down to **Security** and click **Open Anyway**. You only do
 > this once. (On macOS 14 and earlier, Control-click the app and choose **Open**
@@ -160,10 +161,12 @@ from the tray stops the bundled server too.
 
 ## Full Disk Access
 
-Desktop, Documents and Downloads are protected by macOS. To analyze them, add
-Spacekeeper under **System Settings → Privacy & Security → Full Disk Access**.
-Without it those folders are skipped and reported as permission-limited; the
-rest still works.
+Spacekeeper opens to **Overview**, with your home folder selected. Click
+**Analyze home folder** to run a read-only scan using the access it already has.
+If permissions limit the scan, the results show how many entries were skipped
+and offer an **Open System Settings** button. For a broader scan,
+check Spacekeeper under **System Settings → Privacy & Security → Full Disk
+Access**. If you change access, reopen the app and scan again.
 
 ## Safety model
 
@@ -173,12 +176,12 @@ rest still works.
 4. Moves are restricted to your home folder and `/Applications`. `/System`,
    `/Library`, `~/.ssh` and Keychains are refused outright.
 5. Symlinks are never followed.
-6. "Share space" is the one action that changes a file in place: it replaces a
-   duplicate with an APFS clone of the copy you keep. Both files are compared
-   byte for byte immediately before, the swap is a single rename, and a file
-   that changed in the meantime, has hard links, is locked, is stored
-   compressed or lives in an iCloud-synced folder is left alone. On a volume
-   that can't clone, nothing is copied instead.
+6. "Share space" replaces a duplicate with an APFS clone of the copy you keep.
+   Spacekeeper compares the clone byte for byte with the destination file and
+   rechecks both source and destination just before the swap. It skips files
+   that changed during the operation, have hard links, are locked, are stored
+   compressed, or live in an iCloud-synced folder. The volume must support APFS
+   clones for this action.
 7. Background scheduled runs notify only by default. Auto-quarantine is off
    until explicitly confirmed and is limited to package-download and tool
    caches; project dependencies, build outputs, and simulator data are excluded.

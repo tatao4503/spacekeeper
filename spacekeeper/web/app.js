@@ -322,11 +322,11 @@ function skippedReasons(out) {
   return reasons.slice(0, 2).join(" ");
 }
 
-async function reclaimIds(ids, btn, label, selectedBytes = 0) {
+async function reclaimIds(ids, btn, label, selectedBytes = 0, title = "선택 항목을 격리할까요?") {
   if (!ids.length) return null;
   const base = TR("원래 위치에서 Spacekeeper 격리함으로 옮겨집니다. 저장 공간은 아직 늘지 않으며 언제든 복원할 수 있어요.");
   if (!(await confirmDialog({
-    title: "선택 항목을 격리할까요?",
+    title,
     count: countLine(ids.length, selectedBytes),
     body: base + (await icloudNotice(ids)),
     confirmLabel: "격리하기",
@@ -580,7 +580,7 @@ async function cancelScan() {
 }
 
 async function runScan() {
-  if (activeScanJobId) return;
+  if (activeScanJobId || document.getElementById("scan-btn").disabled) return;
   const path = resolvePath();
   const duplicates = document.getElementById("opt-duplicates").checked;
   const excluded = document.getElementById("exclude-input").value
@@ -588,6 +588,8 @@ async function runScan() {
     .map((value) => value.trim())
     .filter(Boolean);
   const targetLabel = scanTargetLabel();
+  const failure = document.getElementById("scan-failure");
+  failure.hidden = true;
   document.getElementById("empty-state").hidden = true;
   document.getElementById("results").hidden = true;
   document.getElementById("scanning").hidden = false;
@@ -622,7 +624,12 @@ async function runScan() {
     renderResults(data);
     renderDuplicates();
   } catch (e) {
-    toast(e.message, "err");
+    const detail = e.message === "분석을 완료하지 못했습니다."
+      ? "분석할 위치를 확인한 뒤 다시 시도하세요."
+      : e.message;
+    document.getElementById("scan-failure-detail").textContent = detail;
+    document.getElementById("scan-previous-result").hidden = !lastScan;
+    failure.hidden = false;
   } finally {
     activeScanJobId = null;
     setScanControlsBusy(false);
@@ -660,11 +667,29 @@ function animateBytes(el, target) {
 function renderResults(data) {
   const results = document.getElementById("results");
   results.hidden = false;
+  const scope = (data.roots || []).join(" · ");
+  const scopePath = document.getElementById("scan-result-path");
+  scopePath.textContent = scope;
+  scopePath.title = scope;
+  document.getElementById("scan-result-scope").hidden = !scope;
+  document.getElementById("hero-quarantine-note").hidden = !data.entries?.length;
+  const permissionDenied = data.skipped?.permission_denied || 0;
+  const partial = permissionDenied > 0;
+  document.getElementById("scan-permission-status").textContent = partial
+    ? `파일이나 폴더 ${permissionDenied.toLocaleString("ko-KR")}건을 확인하지 못했습니다.`
+    : "";
+  document.getElementById("scan-permission-note").hidden = !partial;
+
   // 후보도 중복도 없으면 "0 B"를 크게 띄우는 대신 그렇게 말한다.
   const clean = !(data.entries || []).length && !(data.duplicates || []).length;
   results.classList.toggle("is-clean", clean);
-  document.getElementById("hero-eyebrow").textContent = clean ? "정리 후보 없음" : "정리 후보 용량";
-  document.getElementById("hero-clean").hidden = !clean;
+  const emptyTitle = partial ? "확인한 범위에 정리 후보 없음" : "정리 후보 없음";
+  document.getElementById("hero-eyebrow").textContent = clean ? emptyTitle : "정리 후보 용량";
+  const heroClean = document.getElementById("hero-clean");
+  heroClean.hidden = !clean;
+  heroClean.textContent = partial
+    ? "접근할 수 있는 범위에서 정리할 만한 파일을 찾지 못했습니다."
+    : "이 위치에서 정리할 만한 것을 찾지 못했습니다.";
 
   const usedRatio = data.disk.total ? data.disk.used / data.disk.total : 0;
   const circ = 2 * Math.PI * 52;
@@ -689,20 +714,12 @@ function renderResults(data) {
   const excludedMeta = data.skipped?.excluded_paths
     ? `<span>제외 경로 ${data.skipped.excluded_paths}건</span>`
     : "";
-  const permissionMeta = data.skipped?.permission_denied
-    ? `<button class="meta-link" type="button" data-open-diagnostics>` +
-      `권한 제한 ${data.skipped.permission_denied}건 확인</button>`
-    : "";
   const heroMeta = document.getElementById("hero-meta");
   heroMeta.innerHTML =
     (clean ? "" : ["low", "medium", "high"].map((r) =>
       `<span><span class="dot ${r}"></span>${RISK_LABEL[r]} ${fmtBytes(risk[r])}</span>`).join("")) +
     `<span class="meta-scan">파일 ${data.scanned_files.toLocaleString()}개 · ${data.duration.toFixed(1)}초</span>` +
-    excludedMeta + permissionMeta;
-  heroMeta.querySelector("[data-open-diagnostics]")?.addEventListener(
-    "click",
-    () => switchView("diagnostics"),
-  );
+    excludedMeta;
 
   renderFilteredResults();
 }
@@ -773,7 +790,7 @@ function renderFilteredResults() {
       const isHome = resolvePath() === "~";
       list.innerHTML = `
         <div class="clean-card">
-          <p>큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시 가운데 여기서 잡힌 것이 없습니다. 공간이 어디에 쓰였는지는 다른 화면에서 볼 수 있습니다.</p>
+          <p>공간이 어디에 쓰였는지는 디스크 지도나 시스템 데이터에서 더 살펴볼 수 있습니다.</p>
           <div class="clean-actions">
             ${isHome ? "" : `<button class="btn primary" type="button" data-clean="home">홈 폴더 전체 분석하기</button>`}
             <button class="btn ghost" type="button" data-clean="systemdata">시스템 데이터 살펴보기</button>
@@ -1572,19 +1589,17 @@ async function openSystemSettings(trigger) {
 }
 
 async function smartClean() {
-  selectLowRisk();
-  const ids = [...selDash];
-  if (!ids.length) {
+  const entries = lastScan?.entries.filter((entry) => entry.risk === "low") || [];
+  if (!entries.length) {
     toast("격리할 낮은 위험 항목이 없습니다.", "ok");
     return;
   }
+  const ids = entries.map((entry) => entry.action_id);
   const button = document.getElementById("smart-clean-btn");
-  const bytes = bytesForIds(ids);
-  const out = await reclaimIds(ids, button, "안전 항목 바로 정리", bytes);
-  if (out) {
-    selDash.clear();
-    await runScan();
-  }
+  const out = await reclaimIds(
+    ids, button, "낮은 위험 항목 격리", sumBytes(entries), "낮은 위험 항목을 격리할까요?",
+  );
+  if (out) await runScan();
 }
 
 /* ---------- wiring ---------- */
@@ -2693,48 +2708,6 @@ function updateStartupSelection() {
   document.getElementById("startup-selection").textContent = `${selStartup.size}개 선택`;
 }
 
-/* ---------- 첫 실행 온보딩 ---------- */
-const ONBOARD_KEY = "sk_onboarded";
-let obStep = 1;
-
-function showOnboardingStep(step) {
-  const root = document.getElementById("onboarding");
-  root.querySelectorAll(".ob-step").forEach((el) => {
-    el.hidden = Number(el.dataset.step) !== step;
-  });
-  root.querySelectorAll(".ob-dot").forEach((dot, index) => {
-    dot.classList.toggle("is-on", index === step - 1);
-  });
-  const next = document.getElementById("ob-next");
-  next.textContent = step === 3 ? t("시작하기") : t("다음");
-}
-
-function closeOnboarding() {
-  localStorage.setItem(ONBOARD_KEY, "1");
-  document.getElementById("onboarding").hidden = true;
-}
-
-function initOnboarding() {
-  const root = document.getElementById("onboarding");
-  if (!root) return;
-  document.getElementById("ob-skip").addEventListener("click", closeOnboarding);
-  document.getElementById("ob-next").addEventListener("click", () => {
-    if (obStep >= 3) {
-      closeOnboarding();
-      return;
-    }
-    obStep += 1;
-    showOnboardingStep(obStep);
-  });
-  document.getElementById("ob-open-settings").addEventListener("click", (event) =>
-    openSystemSettings(event.currentTarget),
-  );
-  if (!localStorage.getItem(ONBOARD_KEY)) {
-    root.hidden = false;
-    showOnboardingStep(1);
-  }
-}
-
 function initLangSwitch() {
   const current = window.SKI18N ? window.SKI18N.currentLang() : "ko";
   document.querySelectorAll(".lang-btn").forEach((button) => {
@@ -2748,7 +2721,6 @@ function initLangSwitch() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initLangSwitch();
-  initOnboarding();
   document.getElementById("decide-scan").addEventListener("click", loadDecide);
   document.getElementById("photos-scan").addEventListener("click", loadPhotos);
   document.getElementById("startup-scan").addEventListener("click", loadStartup);
@@ -2772,6 +2744,13 @@ document.addEventListener("DOMContentLoaded", () => {
   updateScanCta();
   document.getElementById("scan-btn").addEventListener("click", runScan);
   document.getElementById("scan-btn-2").addEventListener("click", runScan);
+  document.getElementById("scan-retry").addEventListener("click", runScan);
+  document.querySelectorAll("[data-start-view]").forEach((button) => {
+    button.addEventListener("click", () => switchView(button.dataset.startView));
+  });
+  document.getElementById("scan-open-settings").addEventListener("click", (event) =>
+    openSystemSettings(event.currentTarget),
+  );
   document.getElementById("fav-add")?.addEventListener("click", addCurrentFavorite);
   document.getElementById("sd-scan")?.addEventListener("click", loadSystemData);
   document.getElementById("sd-acc-run")?.addEventListener("click", loadDiskAccounting);

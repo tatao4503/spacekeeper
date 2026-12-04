@@ -205,10 +205,10 @@ class DesktopBundleContractTests(unittest.TestCase):
         self.assertTrue(tops and max(tops) + 20 <= 360, tops)
 
     def test_in_app_marks_draw_the_same_blocks_as_the_app_icon(self) -> None:
-        """사이드바·온보딩·시작 화면의 마크는 앱 아이콘 원본의 블록 그림을 그대로 써야 한다.
+        """사이드바와 시작 화면의 마크는 앱 아이콘 원본의 블록 그림을 그대로 써야 한다.
 
         아이콘을 바꾸면 desktop/icon-src/app-icon.svg를 고치고 scripts/icons/build.sh를 돌린 뒤,
-        이 테스트가 알려주는 주소(data: URI)를 세 곳에 다시 넣는다.
+        이 테스트가 알려주는 주소(data: URI)를 두 곳에 다시 넣는다.
         """
         svg = (DESKTOP / "icon-src" / "app-icon.svg").read_text(encoding="utf-8")
         match = re.search(r'<g transform="translate\(-16 -14\)">.*</g>(?=\s*</svg>)', svg, re.S)
@@ -220,7 +220,7 @@ class DesktopBundleContractTests(unittest.TestCase):
         )
         style = (ROOT / "spacekeeper" / "web" / "style.css").read_text(encoding="utf-8")
         loading = (DESKTOP / "dist" / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(style.count(uri), 2, f"사이드바(.brand-mark)와 온보딩(.ob-orb)에 넣을 주소:\n{uri}")
+        self.assertEqual(style.count(uri), 1, f"사이드바(.brand-mark)에 넣을 주소:\n{uri}")
         self.assertEqual(loading.count(uri), 1, f"시작 화면(.mark)에 넣을 주소:\n{uri}")
 
     def test_icon_sources_and_build_script_exist(self) -> None:

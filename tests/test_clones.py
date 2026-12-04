@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ctypes
 import os
 import tempfile
 import unittest
@@ -17,9 +16,10 @@ def _cloning_works() -> bool:
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "a"
         source.write_bytes(b"x" * 4096)
-        return clones._lib.clonefile(
-            os.fsencode(str(source)), os.fsencode(str(Path(tmp) / "b")), 0
-        ) == 0
+        with source.open("rb") as opened:
+            return clones._lib.fclonefileat(
+                opened.fileno(), clones._AT_FDCWD, os.fsencode(Path(tmp) / "b"), 0
+            ) == 0
 
 
 def _set_xattr(path: Path, name: bytes, value: bytes) -> None:
@@ -115,6 +115,42 @@ class ShareSpaceTests(unittest.TestCase):
         self.assertEqual(outcome.shared, [])
         self.assertIn("바뀌어", outcome.skipped[0]["reason"])
         self.assertTrue(self.other.read_bytes().startswith(b"LATE-WRITE"))
+        self.assertEqual(sorted(p.name for p in self.other.parent.iterdir()), ["other.bin"])
+
+    def test_reference_changed_just_before_cloning_is_not_shared(self) -> None:
+        real_clone = clones._lib.fclonefileat
+
+        def edit_reference_then_clone(source_fd: int, target_dir_fd: int, target: bytes, flags: int) -> int:
+            with self.keep.open("r+b") as handle:
+                handle.write(b"UPDATED REFERENCE")
+            return real_clone(source_fd, target_dir_fd, target, flags)
+
+        with mock.patch.object(clones._lib, "fclonefileat", side_effect=edit_reference_then_clone):
+            outcome = clones.share_space(self.keep, [self.other])
+
+        self.assertEqual(outcome.shared, [])
+        self.assertEqual(outcome.freed_bytes, 0)
+        self.assertIn("내용이 달라졌습니다", outcome.skipped[0]["reason"])
+        self.assertTrue(self.keep.read_bytes().startswith(b"UPDATED REFERENCE"))
+        self.assertEqual(self.other.read_bytes(), self.payload)
+        self.assertEqual(sorted(p.name for p in self.other.parent.iterdir()), ["other.bin"])
+
+    def test_reference_replaced_by_directory_leaves_no_temporary_clone(self) -> None:
+        real_clone = clones._lib.fclonefileat
+
+        def replace_reference_then_clone(source_fd: int, target_dir_fd: int, target: bytes, flags: int) -> int:
+            self.keep.rename(self.root / "old-reference.bin")
+            self.keep.mkdir()
+            (self.keep / "unrelated.bin").write_bytes(b"not scanned")
+            return real_clone(source_fd, target_dir_fd, target, flags)
+
+        with mock.patch.object(clones._lib, "fclonefileat", side_effect=replace_reference_then_clone):
+            outcome = clones.share_space(self.keep, [self.other])
+
+        self.assertEqual(outcome.shared, [])
+        self.assertEqual(outcome.freed_bytes, 0)
+        self.assertIn("바뀌어", outcome.skipped[0]["reason"])
+        self.assertEqual(self.other.read_bytes(), self.payload)
         self.assertEqual(sorted(p.name for p in self.other.parent.iterdir()), ["other.bin"])
 
     def test_scanner_does_not_promise_space_from_files_that_already_share(self) -> None:

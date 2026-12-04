@@ -5,7 +5,7 @@
 #
 # 원본: desktop/icon-src/app-icon.svg (앱 아이콘), desktop/icon-src/tray.svg (메뉴 막대)
 # 결과: desktop/src-tauri/icons/ 아래의 PNG·icns·ico와 tray-template.png
-# 같은 모양을 CSS로 쓰는 곳(사이드바 .brand-mark, 온보딩 .ob-orb, desktop/dist의 .mark)은
+# 같은 모양을 CSS로 쓰는 곳(사이드바 .brand-mark, desktop/dist의 .mark)은
 # 따로 고쳐야 한다 — tests/test_desktop_contract.py가 어긋나면 알려준다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

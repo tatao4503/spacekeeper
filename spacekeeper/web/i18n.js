@@ -324,15 +324,12 @@ const EN = {
     "Separate with commas. Quarantine and Trash are excluded automatically.",
 
   // 빈 상태
-  "분석 준비 완료": "Ready to analyze",
-  "되찾을 수 있는 공간을": "See the space you can",
-  "한눈에 확인하세요.": "reclaim, at a glance.",
-  "큰 파일 · 오래된 다운로드 · 다시 만들 수 있는 캐시를 한곳에 정리합니다. 자동으로 삭제하지 않으니 직접 확인하고 결정하세요.":
-    "Large files, old downloads, and regenerable caches in one place. Nothing is deleted automatically — you decide.",
+  "무엇이 공간을 쓰는지 확인해 보세요.": "See what's using your storage.",
+  "분석은 파일을 읽기만 해요. 확인한 항목만 격리함으로 옮길 수 있어요.":
+    "Analysis only reads your files. You can move items to Quarantine after confirming them.",
   "홈 폴더 분석하기": "Analyze home folder",
-  "완전한 로컬 분석": "Fully local",
-  "항목별 이유 안내": "Reason for every item",
-  "격리 후 복원 가능": "Restorable anytime",
+  "공간을 가장 많이 쓰는 폴더 보기": "See which folders use the most space",
+  "macOS 시스템 데이터의 구성 보기": "See what's included in macOS System Data",
 
   // 진행
   "저장 공간을 분석하는 중…": "Analyzing storage…",
@@ -347,7 +344,7 @@ const EN = {
 
   // 결과 · 도구
   "남은 공간": "Free",
-  "정리 후보 용량": "Reclaimable",
+  "정리 후보 용량": "Cleanup candidates",
   "파일명, 경로, 추천 이유 검색": "Search name, path, or reason",
   "모든 위험도": "All risk levels",
   "낮은 위험": "Low risk",
@@ -417,21 +414,10 @@ const EN = {
   "현재 실행 환경이 준비됐습니다.": "The current environment is ready.",
   "확인할 항목이 있습니다.": "Some items need your attention.",
 
-  // 온보딩
-  "안전 우선": "Safety first",
-  "파일을 삭제하지 않습니다": "Nothing gets deleted",
-  "정리하기로 고른 항목은 삭제 대신 격리함으로 옮겨집니다. 언제든 원래 자리로 되돌릴 수 있고, 휴지통으로 비우는 것도 직접 확인한 뒤에만 진행됩니다.":
-    "Items you choose are moved to Quarantine instead of being deleted. You can restore them at any time, and emptying to Trash only happens after you confirm.",
-  "권한 안내": "Permissions",
-  "전체 디스크 접근 권한": "Full Disk Access",
-  "데스크탑·문서·다운로드는 macOS가 보호하는 폴더입니다. 이 폴더까지 분석하려면 시스템 설정에서 Spacekeeper를 허용해 주세요. 허용하지 않아도 나머지 폴더는 분석할 수 있습니다.":
-    "Desktop, Documents, and Downloads are protected by macOS. To analyze them, allow Spacekeeper in System Settings. Other folders work without it.",
-  "시작하기": "Get started",
-  "분석할 위치를 고르세요": "Choose what to analyze",
-  "홈 폴더 전체를 한 번 분석하면 큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시가 한곳에 정리됩니다. 결과를 보고 직접 고르면 됩니다.":
-    "Analyze your whole home folder once and large files, old downloads, and regenerable caches land in one place. You pick from there.",
-  "건너뛰기": "Skip",
-  "다음": "Next",
+  // 분석 결과의 권한 안내
+  "권한 때문에 건너뛴 항목이 있어요": "Some items were skipped due to permissions",
+  "더 넓게 분석하려면 개인정보 보호 및 보안에서 Spacekeeper의 전체 디스크 접근 권한을 확인하세요. 권한을 바꿨다면 앱을 다시 열어 분석하세요.":
+    "For a broader scan, check Spacekeeper's Full Disk Access in Privacy & Security. If you change access, reopen Spacekeeper and scan again.",
 
   // 토스트 · 메시지
   "원래 위치로 복원했습니다.": "Restored to the original location.",
@@ -440,6 +426,8 @@ const EN = {
   "정리할 낮은 위험 항목이 없습니다.": "There are no low-risk items to clean.",
   "요청을 처리하지 못했습니다": "The request could not be completed",
   "분석을 완료하지 못했습니다.": "The analysis could not be completed.",
+  "분석할 위치를 확인한 뒤 다시 시도하세요.": "Check the location and try again.",
+  "아래에 이전 분석 결과가 표시됩니다.": "The previous scan results are shown below.",
   "분석을 취소했습니다. 파일은 변경되지 않았습니다.":
     "Analysis canceled. No files were changed.",
   "내용이 완전히 같은 파일을 찾지 못했습니다.": "No identical files were found.",
@@ -462,10 +450,8 @@ const EN = {
   "여유": "Free",
 
   // 대시보드 · 빈 상태 · 진행 (현재 문구)
-  "정리할 만한 파일을 찾아드려요. 직접 확인한 것만 격리됩니다.":
-    "We surface files worth clearing. Only what you confirm gets quarantined.",
-  "큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시를 한곳에 모아 드려요. 무엇도 자동으로 지우지 않으니 직접 보고 결정하면 됩니다.":
-    "Large files, old downloads, and regenerable caches gathered in one place. Nothing is deleted automatically — you look and decide.",
+  "큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시를 찾습니다.":
+    "Find large files, old downloads, and caches you can rebuild.",
   "파일을 살펴보는 중이에요.": "Looking through your files.",
   "분석할 경로를 준비하고 있어요.": "Preparing the path to analyze.",
   "분석은 파일을 변경하지 않아요.": "Analysis never changes your files.",
@@ -478,8 +464,8 @@ const EN = {
     "Stops as soon as the current file check finishes.",
 
   // 결과 도구 · 접근성 라벨
-  "낮은 위험 모두 선택": "Select all low-risk",
-  "안전 항목 바로 정리": "Clean safe items now",
+  "낮은 위험 모두 선택": "Select low-risk",
+  "낮은 위험 항목 격리": "Quarantine low-risk items",
   "결과 필터 및 작업": "Filter and act on results",
   "결과 검색": "Search results",
   "위험도 필터": "Risk filter",
@@ -487,12 +473,11 @@ const EN = {
   "더 보기": "More",
   "재생성 가능한 낮은 위험 항목을 선택 목록에 추가":
     "Add regenerable low-risk items to the selection",
-  "다시 만들 수 있는 낮은 위험 캐시를 한 번에 격리함으로 이동":
-    "Move regenerable low-risk caches to Quarantine in one step",
+  "분석 결과에서 낮은 위험 항목만 한 번에 격리함으로 이동":
+    "Move only low-risk items from the scan results to Quarantine in one step",
   "선택한 정리 후보 작업": "Actions on selected candidates",
   "실시간 Mac 시스템 리소스 상태": "Live Mac system resource status",
   "저장 공간 분석 진행률": "Storage analysis progress",
-  "Spacekeeper 분석 원칙": "Spacekeeper analysis principles",
   "예: ~/Documents/Archive": "e.g. ~/Documents/Archive",
   "예: ~/Movies, ~/Documents/archive": "e.g. ~/Movies, ~/Documents/archive",
   "예: ~/Downloads": "e.g. ~/Downloads",
@@ -858,9 +843,15 @@ const EN = {
   "최근에 격리한 순": "Most recent first",
   "큰 순": "Largest first",
   "정리 후보 없음": "Nothing to clean up",
+  "분석한 위치": "Scanned location",
+  "격리한 항목을 휴지통으로 옮긴 뒤 Finder에서 비우면 공간이 확보돼요.":
+    "To free space, move the quarantined items to Trash, then empty Trash in Finder.",
+  "확인한 범위에 정리 후보 없음": "No cleanup candidates in the scanned area",
   "이 위치에서 정리할 만한 것을 찾지 못했습니다.": "Nothing worth cleaning was found here.",
-  "큰 파일, 오래된 다운로드, 다시 만들 수 있는 캐시 가운데 여기서 잡힌 것이 없습니다. 공간이 어디에 쓰였는지는 다른 화면에서 볼 수 있습니다.":
-    "No large files, old downloads or rebuildable caches turned up here. Other screens show where the space went.",
+  "접근할 수 있는 범위에서 정리할 만한 파일을 찾지 못했습니다.":
+    "No cleanup candidates were found among the files Spacekeeper could access.",
+  "공간이 어디에 쓰였는지는 디스크 지도나 시스템 데이터에서 더 살펴볼 수 있습니다.":
+    "Use Disk Map or System Data to see what's using your storage.",
   "홈 폴더 전체 분석하기": "Analyze the whole home folder",
   "시스템 데이터 살펴보기": "Look at System Data",
   "디스크 지도 보기": "Open the disk map",
@@ -871,6 +862,7 @@ const EN = {
   // 확인 모달
   "취소": "Cancel",
   "선택 항목을 격리할까요?": "Quarantine the selected items?",
+  "낮은 위험 항목을 격리할까요?": "Quarantine the low-risk items?",
   "원래 위치에서 Spacekeeper 격리함으로 옮겨집니다. 저장 공간은 아직 늘지 않으며 언제든 복원할 수 있어요.":
     "They move from their original location to Spacekeeper's Quarantine. Free space doesn't increase yet, and you can restore anytime.",
   "격리하기": "Quarantine",
@@ -901,6 +893,8 @@ const EN = {
  * (숫자·용량·시간 값은 그대로 두고 단위/문구만 영어로 바꾼다.)
  */
 const EN_PATTERNS = [
+  [/^파일이나 폴더 ([\d,]+)건을 확인하지 못했습니다\.$/,
+    (m) => `Spacekeeper couldn't access ${m[1]} ${m[1] === "1" ? "file or folder" : "files or folders"}.`],
   // 시스템 데이터: 목록에 없는 홈 숨김 폴더
   [/^숨김 폴더 (\..+)$/, (m) => `Hidden folder ${m[1]}`],
   // 시스템 데이터: 권한이 없어 일부만 잰 영역
@@ -920,7 +914,7 @@ const EN_PATTERNS = [
   [/^(.+?)개 그룹 · 최대 (.+?) 정리 가능$/,
     (m) => `${m[1]} groups · up to ${m[2]} reclaimable`],
   [/^전체 (.+?)개 중 (.+?)개 표시$/,
-    (m) => `Showing ${m[2]} of ${m[1]}`],
+    (m) => `${m[2]} of ${m[1]}`],
   [/^전체 (.+?)개 파일$/, (m) => `${m[1]} files total`],
   [/^사용자 (.+?)개 · 시스템 (.+?)개$/,
     (m) => `${m[1]} user · ${m[2]} system`],
@@ -962,6 +956,8 @@ const EN_PATTERNS = [
   [/^(.+?)개 파일 · (.+?) 확인 · 후보 (.+?)개$/,
     (m) => `${m[1]} files · ${m[2]} checked · ${m[3]} candidates`],
   [/^파일 (.+?)개 · (.+?)초$/, (m) => `${m[1]} files · ${m[2]}s`],
+  [/^제외 경로 ([\d,]+)건$/,
+    (m) => `${m[1]} excluded ${m[1] === "1" ? "path" : "paths"}`],
   [/^후보 (.+?)개$/, (m) => `${m[1]} candidates`],
   // 카테고리 소제목 · 스캔 버튼 라벨
   [/^(.+?)개 항목을 확인하세요$/, (m) => `Review ${m[1]} item(s)`],
@@ -975,13 +971,25 @@ const EN_PATTERNS = [
     }],
 ];
 
-function applyPatterns(value) {
-  const key = value.trim();
+function matchPattern(key) {
   for (const [re, fn] of EN_PATTERNS) {
     const m = key.match(re);
-    if (m) return value.replace(key, fn(m));
+    if (m) return fn(m);
   }
   return null;
+}
+
+function applyPatterns(value) {
+  const key = value.trim();
+  const whole = matchPattern(key);
+  if (whole !== null) return value.replace(key, () => whole);
+  // 후보의 이유는 문장 여럿이 이어 붙어 온다("…넘었습니다 (N bytes). …수정되지 않았습니다.").
+  // 통째로는 맞는 항목이 없으니 문장마다 옮기고, 하나라도 못 옮기면 원문을 그대로 둔다.
+  const sentences = key.split(". ").map((part, index, all) => (index < all.length - 1 ? `${part}.` : part));
+  if (sentences.length < 2) return null;
+  const translated = sentences.map((sentence) => EN[sentence] || matchPattern(sentence));
+  if (translated.some((sentence) => !sentence)) return null;
+  return value.replace(key, () => translated.join(" "));
 }
 
 function currentLang() {

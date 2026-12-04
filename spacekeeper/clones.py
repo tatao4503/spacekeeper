@@ -11,7 +11,7 @@
 - 그 뒤 한쪽 앞 4KB를 고치면: private = 16KB, 고친 쪽의 clone id만 바뀜
 - `st_blocks`는 복제 전후가 같다 — 그래서 겉보기 크기로는 구분할 수 없다
 
-표준 라이브러리만 쓰므로 getattrlist/clonefile은 ctypes로 부른다.
+표준 라이브러리만 쓰므로 getattrlist/fclonefileat은 ctypes로 부른다.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ _ATTR_CMNEXT_CLONEID = 0x00000100
 _FSOPT_NOFOLLOW = 0x00000001
 _FSOPT_ATTR_CMN_EXTENDED = 0x00000020
 _XATTR_NOFOLLOW = 0x0001
+_AT_FDCWD = -2  # Darwin
 _CHUNK = 1024 * 1024
 # 바꿔치기가 불가능하거나 위험한 파일 플래그
 _LOCKED_FLAGS = (
@@ -58,8 +59,8 @@ try:
         ctypes.c_char_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_ulong,
     ]
     _lib.getattrlist.restype = ctypes.c_int
-    _lib.clonefile.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
-    _lib.clonefile.restype = ctypes.c_int
+    _lib.fclonefileat.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint32]
+    _lib.fclonefileat.restype = ctypes.c_int
     _lib.listxattr.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
     _lib.listxattr.restype = ctypes.c_ssize_t
     _lib.getxattr.argtypes = [
@@ -162,9 +163,8 @@ def _copy_xattrs(source: str, target: str) -> None:
         _lib.setxattr(raw_target, name, value, size, 0, _XATTR_NOFOLLOW)
 
 
-def _fingerprint(path: Path) -> tuple[int, int, int]:
-    info = os.lstat(path)
-    return info.st_ino, info.st_size, info.st_mtime_ns
+def _fingerprint(info: os.stat_result) -> tuple[int, int, int, int, int]:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 @dataclass
@@ -189,8 +189,8 @@ class ShareOutcome:
 def share_space(keep: Path | str, others: list[Path] | list[str]) -> ShareOutcome:
     """`others`의 각 파일을 `keep`과 공간을 함께 쓰는 복제로 바꾼다.
 
-    파일은 제자리에 같은 내용·같은 이름으로 남는다. 바꾸기 직전에 두 파일을
-    바이트 단위로 다시 비교하고, 비교하는 사이 파일이 바뀌었으면 건드리지 않는다.
+    파일은 제자리에 같은 내용·같은 이름으로 남는다. 만든 복제본을 대상 파일과
+    바이트 단위로 비교하고, 작업 중 기준이나 대상 파일이 바뀌었으면 건드리지 않는다.
     복제가 안 되는 볼륨에서는 복사로 대신하지 않고 건너뛴다(공간이 줄지 않으므로).
     """
     outcome = ShareOutcome()
@@ -209,6 +209,7 @@ def share_space(keep: Path | str, others: list[Path] | list[str]) -> ShareOutcom
         for other in others:
             outcome.skipped.append({"path": str(other), "reason": "기준 파일이 일반 파일이 아닙니다."})
         return outcome
+    keep_before = _fingerprint(keep_stat)
 
     for raw_other in others:
         other = Path(raw_other)
@@ -250,14 +251,28 @@ def share_space(keep: Path | str, others: list[Path] | list[str]) -> ShareOutcom
             continue
 
         temporary = other.with_name(f".{other.name}.spacekeeper-share-{uuid.uuid4().hex[:8]}")
+        cloned = False
         try:
-            before = _fingerprint(other)
-            if not _same_bytes(keep, other):
+            # 경로가 바뀌어도 처음 확인한 일반 파일만 복제한다.
+            source_fd = os.open(keep, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            try:
+                source_stat = os.fstat(source_fd)
+                if (
+                    not stat_module.S_ISREG(source_stat.st_mode)
+                    or _fingerprint(source_stat) != keep_before
+                ):
+                    skip("작업하는 사이 파일이 바뀌어 건드리지 않았습니다.")
+                    continue
+                if _lib.fclonefileat(source_fd, _AT_FDCWD, os.fsencode(temporary), 0) != 0:
+                    error = ctypes.get_errno()
+                    skip(f"이 볼륨에서는 공간을 함께 쓸 수 없습니다 ({os.strerror(error)}).")
+                    continue
+                cloned = True
+            finally:
+                os.close(source_fd)
+            # 실제로 넣을 복제본의 내용을 확인한다.
+            if not _same_bytes(temporary, other):
                 skip("내용이 달라졌습니다. 다시 분석하세요.")
-                continue
-            if _lib.clonefile(os.fsencode(str(keep)), os.fsencode(str(temporary)), 0) != 0:
-                error = ctypes.get_errno()
-                skip(f"이 볼륨에서는 공간을 함께 쓸 수 없습니다 ({os.strerror(error)}).")
                 continue
             # 복제본은 기준 파일의 속성을 물려받는다. 바꿀 파일의 것으로 되돌린다.
             _copy_xattrs(str(other), str(temporary))
@@ -268,7 +283,10 @@ def share_space(keep: Path | str, others: list[Path] | list[str]) -> ShareOutcom
                     os.chflags(temporary, stat_module.UF_HIDDEN)
                 except OSError:
                     pass
-            if _fingerprint(other) != before:
+            if (
+                _fingerprint(os.lstat(keep)) != keep_before
+                or _fingerprint(os.lstat(other)) != _fingerprint(other_stat)
+            ):
                 skip("작업하는 사이 파일이 바뀌어 건드리지 않았습니다.")
                 continue
             private_before = other_info.private_bytes if other_info else other_stat.st_blocks * 512
@@ -278,9 +296,9 @@ def share_space(keep: Path | str, others: list[Path] | list[str]) -> ShareOutcom
         except OSError as exc:
             skip(f"공간을 합치지 못했습니다: {exc}")
         finally:
-            if os.path.lexists(temporary):
+            if cloned:
                 try:
-                    os.unlink(temporary)
+                    temporary.unlink(missing_ok=True)
                 except OSError:
                     pass
     return outcome

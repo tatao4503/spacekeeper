@@ -76,8 +76,8 @@ try {
     { name: "prefers-reduced-motion", value: "reduce" },
   ] });
   await send("Page.navigate", { url: BASE });
-  await waitFor("document.readyState === 'complete' && typeof ONBOARD_KEY !== 'undefined'", 20000, "첫 화면");
-  await evalJs(`localStorage.setItem(ONBOARD_KEY, '1'); localStorage.setItem('sk_lang', '${LANG}'); location.reload(); true`);
+  await waitFor("document.readyState === 'complete' && typeof window.SKI18N?.setLang === 'function'", 20000, "첫 화면");
+  await evalJs(`window.SKI18N.setLang(${JSON.stringify(LANG)}); true`);
   await sleep(1500);
   await waitFor("document.readyState === 'complete' && typeof switchView === 'function'", 20000, "새로고침");
   await evalJs("(() => { const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); return true; })()");

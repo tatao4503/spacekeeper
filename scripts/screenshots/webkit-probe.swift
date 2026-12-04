@@ -30,7 +30,7 @@ final class Probe: NSObject, WKNavigationDelegate {
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            let pre = "localStorage.setItem('sk_onboarded','1'); localStorage.setItem('sk_lang','ko'); var ob=document.getElementById('onboarding'); if(ob) ob.hidden=true; var st=document.createElement('style'); st.textContent='*{animation:none!important;transition:none!important}'; document.head.appendChild(st);" + preJS + "; true"
+            let pre = "localStorage.setItem('sk_lang','ko'); var st=document.createElement('style'); st.textContent='*{animation:none!important;transition:none!important}'; document.head.appendChild(st);" + preJS + "; true"
             self.web.evaluateJavaScript(pre) { _, e in
                 if let e = e { print("preJS error:", e) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + waitSeconds) { self.report() }
