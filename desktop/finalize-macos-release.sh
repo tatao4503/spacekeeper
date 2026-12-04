@@ -61,9 +61,12 @@ do
   /usr/bin/xattr -rd "$attribute" "$STAGED_APP" 2>/dev/null || true
 done
 
-# Tauri가 전체 리소스 목록을 포함해 이미 ad-hoc 서명했다. 여기서 다시 쓰기
-# 서명을 하면 File Provider가 FinderInfo를 재부착하므로, 메타데이터 제거 후
-# 읽기 전용 엄격 검증만 수행한다.
+# Tauri가 한 ad-hoc 서명은 메타데이터만 걷어내면 대개 그대로 유효하다. 유효하지 않을 때만
+# 여기서 다시 서명한다 — /tmp는 File Provider가 관리하지 않아 FinderInfo가 다시 붙지 않는다
+# (2026-12-04 확인). 어느 쪽이든 마지막에 엄격 검증을 통과해야 한다.
+if ! /usr/bin/codesign --verify --deep --strict "$STAGED_APP" 2>/dev/null; then
+  /usr/bin/codesign --force --deep --sign - "$STAGED_APP"
+fi
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$STAGED_APP"
 
 case "$DMG_STYLE" in

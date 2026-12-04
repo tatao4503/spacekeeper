@@ -102,6 +102,10 @@ class DesktopBundleContractTests(unittest.TestCase):
         self.assertIn("codesign --verify --deep --strict", BUILD_MACOS)
         self.assertIn("./finalize-macos-release.sh", BUILD_MACOS)
         self.assertIn("codesign --verify --deep --strict", FINALIZE_RELEASE)
+        # 제자리 서명은 iCloud가 동기화하는 폴더에서 실패할 수 있다. 그래도 빌드는 이어지고,
+        # 내보내는 앱은 /tmp 복사본에서 서명을 확인(필요하면 다시 서명)한다.
+        self.assertIn("if /usr/bin/codesign --force --deep --sign -", BUILD_MACOS)
+        self.assertIn("codesign --force --deep --sign -", FINALIZE_RELEASE)
         self.assertIn("hdiutil verify", FINALIZE_RELEASE)
         self.assertIn("--filesystem APFS", FINALIZE_RELEASE)
         self.assertIn("spacekeeper-release-stage", FINALIZE_RELEASE)

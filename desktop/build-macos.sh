@@ -42,13 +42,19 @@ if [ ! -x "$APP/Contents/MacOS/spacekeeper-desktop" ] \
   exit 1
 fi
 
-# 3) 메타데이터 제거 + ad-hoc 재서명 → 검증.
+# 3) 제자리 번들: 메타데이터 제거 + ad-hoc 재서명을 한 번 해 본다(이 폴더에서 바로 열어 볼 때 쓴다).
+#    바탕화면이 iCloud로 동기화되는 Mac에서는 File Provider가 FinderInfo를 곧바로 다시 붙여
+#    빌드 직후에는 다섯 번을 다시 해도 실패했다(2026-12-04). 그래서 여기서는 실패해도 멈추지
+#    않는다. 내보내는 앱의 서명은 4)가 동기화되지 않는 /tmp 복사본에서 확인하고, 필요하면 거기서 다시 한다.
 /usr/bin/xattr -cr "$APP"
-/usr/bin/codesign --force --deep --sign - "$APP"
-/usr/bin/codesign --verify --deep --strict "$APP"
-echo "✓ 앱 번들 서명 완료: $APP"
+if /usr/bin/codesign --force --deep --sign - "$APP" 2>/dev/null \
+   && /usr/bin/codesign --verify --deep --strict "$APP" 2>/dev/null; then
+  echo "✓ 제자리 번들 서명 완료: $APP"
+else
+  echo "▶ 제자리 번들은 서명을 확인하지 못했습니다. 설치 이미지는 /tmp 복사본에서 확인합니다."
+fi
 
 # 4) 앱과 설치 이미지가 모두 검증되어야 릴리스 빌드가 완료된다.
 ./finalize-macos-release.sh
 
-echo "APP READY: $APP"
+echo "BUILD READY: $APP"
